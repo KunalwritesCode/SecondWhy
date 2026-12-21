@@ -33,20 +33,20 @@ export class MapUi {
     if (topic) $('#t-name').focus({ preventScroll: true }); else this.say(this.group ? group(this.group).name + '. ' + group(this.group).say : 'Whole map');
   }
   showPath(id) {
-    this.path = id; if (id) { const role = byId[id].g === 'roles', set = pathTo(id, role ? 1 : 9); this.map.focus = null; this.map.light(id, set); this.say(set.size - 1 + ' topics lead to ' + byId[id].name); } else { this.map.focus = this.group; this.map.light(this.topic); }
+    this.path = id; if (id) { const role = byId[id].g === 'roles', set = pathTo(id, role ? 1 : 9); this.near = pathTo(id, role ? 1 : 2); this.up = {}; this.settle = 1.6; this.map.focus = null; this.map.light(id, set); this.say(set.size - 1 + (set.size === 2 ? ' topic leads to ' : ' topics lead to ') + byId[id].name); } else { this.map.focus = this.group; this.map.light(this.topic); }
     if (innerWidth <= 760) show(this.panel, !id); this.refresh(); this.frame();
   }
   frame(now) { // leave room for the header, the bar and the panel
     const w = innerWidth, h = innerHeight, small = w <= 760, r = { l: small ? 4 : 20, t: small ? 64 : 70, r: w - (small ? 4 : 20), b: h - 84 };
     if (this.topic && !(this.path && small)) { if (small) r.b = h * .43; else r.r = w - this.panel.offsetWidth - 40; }
-    const m = this.map; m.frame(this.path ? m.boxOf(m.litNodes) : this.group ? m.boxGroup(this.group) : m.boxAll(), r, w, h, now);
+    const m = this.map; m.frame(this.path ? m.boxOf(this.near) : this.group ? m.boxGroup(this.group) : m.boxAll(), r, w, h, now);
   }
   refresh() {
     const ready = TOPICS.filter(t => t.g !== 'roles'), n = ready.filter(t => store.recall(t.id) === 2).length, i = GROUPS.findIndex(g => g.id === this.group);
     this.dock.classList.toggle('in', !!this.group); $('#d-text').textContent = this.path ? 'What leads to ' + byId[this.path].name : this.group ? group(this.group).name : n ? `${n} of ${ready.length} you can explain` : 'Pick a group';
-    $('#t-path').textContent = this.path ? 'Back to the group' : 'Show what leads here'; $('#whole').textContent = this.path ? 'Back' : 'Whole map'; this.dock.classList.toggle('path', !!this.path); this.box.classList.toggle('picked', !!this.topic); if (this.box.classList.contains('on')) show(this.dock, !(innerWidth <= 760 && this.topic && !this.path)); $('#prev').disabled = $('#nextg').disabled = i < 0;
+    $('#t-path').textContent = this.path ? 'Back to the group' : 'Show what leads here'; $('#whole').textContent = this.path ? 'Back' : 'Whole map'; this.dock.classList.toggle('path', !!this.path); this.box.classList.toggle('picked', !!this.topic); this.dock.classList.toggle('side', !!this.topic); if (this.box.classList.contains('on')) show(this.dock, !(innerWidth <= 760 && this.topic && !this.path)); $('#prev').disabled = $('#nextg').disabled = i < 0;
     this.groupBtns.forEach((b, k) => { b.disabled = !!this.group || !!this.path; b.classList.toggle('head', this.group === GROUPS[k].id && !this.path); b.classList.toggle('off', !!this.path || (!!this.group && this.group !== GROUPS[k].id)); });
-    this.topicBtns.forEach((b, k) => { const t = TOPICS[k], v = this.path ? this.map.litNodes.has(t.id) : this.group ? this.group === t.g : t.g === 'roles'; b.classList.toggle('on', v); b.classList.toggle('late', !this.group && !this.path); b.classList.toggle('sel', t.id === (this.path || this.topic)); b.disabled = !v; b.setAttribute('aria-label', t.name + ', ' + STATES[store.recall(t.id)].toLowerCase()); });
+    this.topicBtns.forEach((b, k) => { const t = TOPICS[k], v = this.path ? this.near.has(t.id) : this.group ? this.group === t.g : t.g === 'roles'; b.classList.toggle('on', v); b.classList.toggle('late', !this.group && !this.path); b.classList.toggle('sel', t.id === (this.path || this.topic)); b.disabled = !v; b.setAttribute('aria-label', t.name + ', ' + STATES[store.recall(t.id)].toLowerCase()); });
   }
   recall() { const v = store.recall(this.topic); [...$('#t-recall').children].forEach((b, i) => b.setAttribute('aria-pressed', i === v)); this.refresh(); }
   fill(t) {
@@ -60,7 +60,14 @@ export class MapUi {
     const S = this.S, m = this.map, u = m.lu.uDraw; if (u.value < 1.3) u.value = this.calm ? 1.4 : Math.min(1.4, u.value + (this.last ? Math.min(.05, S.t - this.last) : 0) * .55); this.last = S.t;
     const k = S.h / 2 / m.view.h, gs = Math.max(17, Math.min(38, k * .19)), done = u.value > .9;
     GROUPS.forEach((g, i) => { const b = this.groupBtns[i]; if (b.classList.contains('off')) return; const [x, y] = S.project(m.home[i]); b.style.transform = `translate(${x}px,${y}px) translate(-50%,-50%)`; if (!this.group) b.style.fontSize = gs + 'px'; else b.style.fontSize = ''; b.classList.toggle('in', u.value * 1.5 - ((m.port ? -m.home[i].y : m.home[i].x) + 4) / 8 * 1.15 > .05); });
-    TOPICS.forEach((t, i) => { const b = this.topicBtns[i]; if (!b.classList.contains('on')) return; const [x, y] = S.project(m.pos[i]); b.style.transform = `translate(${x}px,${y}px) translate(-50%,0)`; const pr = k * (t.g === 'roles' ? .108 : .076) * (m.port ? 1.05 : 1) * (1 + m.hot[i] * .28); b.style.paddingTop = pr * 2 + 6 + 'px'; b.style.marginTop = -pr + 'px'; });
+    const taken = [], fit = this.path && this.settle > 0; if (fit) this.settle -= 1 / 60;
+    TOPICS.forEach((t, i) => { const b = this.topicBtns[i]; if (!b.classList.contains('on')) return; const [x, y] = S.project(m.pos[i]);
+      if (this.path) { // if two names would touch, one moves above its pearl
+        const w = b.offsetWidth / 2 - 6, r = k * .08, box = up => ({ l: x - w, r: x + w, t: up ? y - r - 24 : y + r, b: up ? y - r : y + r + 24 }), hit = q => taken.some(o => q.l < o.r && q.r > o.l && q.t < o.b && q.b > o.t);
+        if (fit) this.up[t.id] = hit(box(false)) && !hit(box(true)); taken.push(box(this.up[t.id]), { l: x - r, r: x + r, t: y - r, b: y + r });
+        if (this.up[t.id]) { b.style.paddingTop = '0px'; b.style.marginTop = '0px'; b.style.transform = `translate(${x}px,${y - r - 4}px) translate(-50%,-100%)`; return; }
+      }
+      b.style.transform = `translate(${x}px,${y}px) translate(-50%,0)`; const pr = k * (t.g === 'roles' ? .108 : .076) * (m.port ? 1.05 : 1) * (1 + m.hot[i] * .28); b.style.paddingTop = pr * 2 + 6 + 'px'; b.style.marginTop = -pr + 'px'; });
     this.box.classList.toggle('ready', done);
   }
 }

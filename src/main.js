@@ -157,7 +157,7 @@ function finale() {
     .to(P, { flare: .8, duration: T(.2) }, '<').to(P, { flare: 0, duration: T(1.2) }).to(P, { shake: 1, duration: T(1.5), ease: 'power2.inOut' }, '<-.2').to(P, { mist: .86, duration: T(1.8), ease: 'power2.inOut' }, '<')
     .add(() => { S.bg.word('A', TITLES.end[0], y1, sz); S.bg.word('B', TITLES.end[1], y2, sz); A.x = B.x = A.y = B.y = 0; gsap.to(A, { x: 1, duration: T(1.6), ease: 'power1.out' }); gsap.to(B, { x: 1, duration: T(1.6), delay: T(.35), ease: 'power1.out' }); }, '-=.9')
     .fromTo(P, { pump: 0 }, { pump: 1, duration: T(2.0), ease: 'none' }, '-=.4')
-    .add(() => { $('#end p').textContent = `That was the ${role.full} round.`; const n = ROLES[(ROLES.indexOf(role) + 1) % ROLES.length]; el.next.textContent = `Try ${n.name}`; show(el.end, true); el.next.focus({ preventScroll: true }); say('Interview cracked. You opened all six ' + role.full + ' questions.'); }, '-=1.1');
+    .add(() => { $('#end p').textContent = `${role.full} round done.`; const n = ROLES[(ROLES.indexOf(role) + 1) % ROLES.length]; el.next.textContent = `Try ${n.name}`; show(el.end, true); el.see.focus({ preventScroll: true }); say('Interview cracked. You opened all six ' + role.full + ' questions.'); }, '-=1.1');
 }
 // After the handshake: let go, clear the mist and float the next six tiles in.
 function resume(r) {
