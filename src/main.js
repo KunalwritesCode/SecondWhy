@@ -1,0 +1,166 @@
+// Interaction: hold to close the gap, pick a tile, answer it, crack it, mend it.
+import { gsap } from '../vendor/libs.js';
+import { Stage } from './stage.js';
+import { TILES, TITLES, QUESTIONS } from './content.js';
+import * as sfx from './sound.js';
+
+const $ = s => document.querySelector(s), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const el = { load: $('#load'), hold: $('#hold'), ring: $('#hold circle'), hint: $('#hint'), skip: $('#skip'), sound: $('#sound'), hits: $('#hits'), bar: $('#bar'), pips: $('#pips'), count: $('#count'), ask: $('#ask'), crack: $('#crack'), back: $('#back'), card: $('#card'), end: $('#end'), again: $('#again'), live: $('#live') };
+const show = (e, v) => { e.classList.toggle('on', v); e.inert = !v; };
+const say = t => { el.live.textContent = t; };
+const T = s => calm ? Math.min(s, .25) : s;
+let S, P, state = 'load', holding = false, cur = null, breaking = null, hovered = null, drag = null, vel = 0, slow = 0, frames = 0, asked = 0, slot = 'A', early = null;
+
+function plain() { // no WebGL, or the 3D failed to load: the questions still work
+  document.body.classList.add('plain'); el.load.remove(); state = 'plain';
+}
+
+async function boot() {
+  buildUi();
+  try {
+    await Promise.all(['40px "Instrument Serif"', '40px "Pinyon Script"', '600 40px "Instrument Sans"'].map(f => document.fonts.load(f, 'A')));
+    S = new Stage($('#stage')); P = S.P;
+    await S.load('assets/hand.txt', p => el.load.style.setProperty('--p', p));
+  } catch (e) { console.error(e); return plain(); }
+  S.update(0); S.render(); addEventListener('resize', () => S.resize());
+  if (location.hash === '#debug') { gsap.ticker.remove(gsap.updateRoot); let t = 0; window.SW = { S, P, get state() { return state; }, step(sec) { for (let k = 0; k < sec * 30; k++) { t += 1 / 30; gsap.updateRoot(t); tick(1 / 30); } S.render(); } }; window.ready = 1; }
+  else { let last = performance.now(); requestAnimationFrame(function f(n) { const dt = Math.min(.05, (n - last) / 1000), raw = n - last; last = n; tick(dt); S.render(); quality(raw); requestAnimationFrame(f); }); }
+  open();
+}
+
+// Titles sit in two slots, so one can dissolve while the next sharpens out of the light.
+const spot = () => S.port ? [.62, .185] : [.66, .27];
+function title(text, y, size, time = 1.5) {
+  slot = slot === 'A' ? 'B' : 'A'; const now = S.bg.f['s' + slot].value, old = S.bg.f['s' + (slot === 'A' ? 'B' : 'A')].value;
+  gsap.killTweensOf([now, old]); if (old.x > 0) gsap.to(old, { y: 1, duration: T(time * .4), ease: 'power2.in', onComplete() { old.x = 0; } });
+  if (!text) { now.x = 0; return; }
+  S.bg.word(slot, text, y, size); now.x = 0; now.y = 0; gsap.to(now, { x: 1, duration: T(time), ease: 'power1.out' });
+}
+const ask = () => TITLES.ask[S.port ? 1 : 0];
+
+function open() {
+  el.load.classList.add('gone'); state = 'intro'; asked = 0; show(el.skip, true);
+  gsap.to(P, { petals: 1, duration: T(2.5) }); title(TITLES.open, .03, S.port ? .24 : .42, 1.9); say('You studied it.');
+  early = gsap.delayedCall(calm ? 1.2 : 3.1, arrive);
+}
+function arrive() {
+  if (state !== 'intro') return; state = 'arrive'; early?.kill(); title(ask(), ...spot(), 1.7); say('Can you explain it?');
+  gsap.to(P, { mist: .06, duration: T(2.6), ease: 'power2.inOut' }); gsap.to(P, { intro: 1, duration: T(2.8), ease: 'power3.out', delay: T(.35) });
+  gsap.delayedCall(T(1.9), () => { state = 'gap'; show(el.hold, true); show(el.hint, true); });
+}
+
+function tick(dt) {
+  if (state === 'hold' || state === 'gap') {
+    if (holding) P.hold = Math.min(1, P.hold + dt / (calm ? .8 : 3.6)); else P.hold = Math.max(0, P.hold - dt * (.35 + P.hold * 1.1));
+    if (!calm) P.shiver = holding ? Math.max(0, P.hold - .45) * 1.8 : 0;
+    const dk = Math.min(1, P.hold * 2.6); P.dark = dk * dk * (3 - 2 * dk); document.body.classList.toggle('night', P.dark > .5);
+    const q = holding ? Math.min(QUESTIONS.length - 1, Math.floor(P.hold * QUESTIONS.length)) : P.hold < .12 ? 0 : asked;
+    if (q !== asked) { asked = q; title(q ? QUESTIONS[q] : ask(), ...spot(), q ? .7 : 1.1); if (q) sfx.tick(q); }
+    el.ring.style.strokeDashoffset = 1 - P.hold; el.hold.style.setProperty('--k', 1 - P.hold * .30);
+    sfx.strain(holding ? P.hold : 0);
+    if (P.hold >= 1) contact(); else if (!holding && P.hold === 0 && state === 'hold') state = 'gap';
+  }
+  if (state === 'orbit') { const still = hovered || drag || calm || S.port; vel += ((still ? 0 : .035) - vel) * Math.min(1, dt * 2.4); if (!drag) P.spin += vel * dt; }
+  for (const t of S.tiles) t.hover += ((hovered === t && state === 'orbit' ? 1 : 0) - t.hover) * Math.min(1, dt * 11);
+  S.update(dt);
+  if (state === 'orbit' || state === 'focus') for (const t of S.tiles) {
+    const r = S.rect(t), b = t.btn; b.style.transform = `translate(${r.x}px,${r.y}px)`; b.style.width = r.w + 'px'; b.style.height = r.h + 'px'; b.style.zIndex = t === cur ? 99 : Math.round(r.z * 100 + (t.hover * 50));
+  }
+}
+
+// Drop the resolution on slower machines instead of dropping frames.
+function quality(ms) { if (document.hidden || ms > 400) return; slow += ms; if (++frames < 50) return; const avg = slow / frames; slow = frames = 0; if (avg > 25 && S.dpr > .75) S.setQuality(Math.max(.75, S.dpr * .8)); }
+
+function press(v) { if (v && (state === 'gap' || state === 'hold')) { holding = true; state = 'hold'; el.hint.textContent = 'Keep holding'; } else if (!v && holding) { holding = false; el.hint.textContent = P.hold > .5 ? 'So close. Hold again' : 'Hold to close the gap'; } el.hold.classList.toggle('down', holding); }
+
+function contact() {
+  state = 'snap'; holding = false; sfx.strain(0); [el.hold, el.hint, el.skip].forEach(e => show(e, false)); el.hold.classList.remove('down');
+  title(null, 0, 0, .8); const tl = gsap.timeline();
+  tl.to(P, { hold: 1, shut: 1, duration: T(.42), ease: 'power3.in' }).to(P, { shiver: 0, touch: 1, duration: T(.3) }, '<.1')
+    .add(() => { sfx.hit(); if (!calm) gsap.fromTo(P, { jolt: .6 }, { jolt: 0, duration: .9, ease: 'power2.out' }); })
+    .to(P, { flare: 1.5, duration: T(.22), ease: 'power2.out' }).to(P, { white: 1, duration: T(.75), ease: 'power1.in' }, '<')
+    .add(() => { P.dark = 0; P.dawn = 1; document.body.classList.remove('night'); })
+    .to(P, { burst: 1, duration: T(2.6), ease: 'power3.out', onComplete() { gsap.to(P, { burst: 0, duration: 16, ease: 'sine.inOut' }); } }, '<').to(P, { white: 0, duration: T(1.9), ease: 'power2.inOut' }, '<').to(P, { flare: 0, duration: T(1.3), ease: 'power2.out' }, '<')
+    .add(() => {
+      S.tiles.forEach((t, i) => gsap.to(t, { pop: 1, duration: T(1.7), delay: T(i * .11), ease: 'power3.out' }));
+      gsap.delayedCall(T(1.6), () => { state = 'orbit'; show(el.hits, true); show(el.bar, true); say('The hands met. Six interview questions appeared. Pick one.'); });
+    }, '<' + T(.55));
+}
+
+function select(t) {
+  if (state !== 'orbit') return; state = 'focus'; cur = t; hovered = null; gsap.killTweensOf(P, 'ring,back');
+  S.tiles.forEach(o => { gsap.to(o, { dim: o === t ? 0 : 1, focus: o === t ? 1 : 0, duration: T(.85), ease: 'expo.out' }); o.btn.disabled = o !== t; });
+  t.big = true; t.draw(S.face(t));
+  gsap.to(P, { ring: 1.14, back: 1, duration: T(.9), ease: 'expo.out' }); t.btn.setAttribute('aria-label', 'Crack the glass: ' + t.data.q);
+  show(el.bar, false); show(el.ask, true); say(t.data.q + ' Say your answer out loud, then crack it open.');
+}
+function unselect() {
+  if (state !== 'focus') return; const t = cur; release(); show(el.ask, false); t.btn.focus({ preventScroll: true });
+}
+function release() {
+  const t = cur; cur = null; state = 'orbit'; S.tiles.forEach(o => { gsap.to(o, { dim: 0, focus: 0, duration: T(.8), ease: 'expo.out' }); o.btn.disabled = false; });
+  gsap.to(P, { ring: 1, back: 0, duration: T(.9), ease: 'expo.out' }); gsap.delayedCall(T(.2), () => { t.big = false; t.draw(S.face(t)); });
+  t.btn.setAttribute('aria-label', t.data.label + (t.done ? ', done. ' : '. ') + t.data.q); show(el.bar, true);
+}
+
+function crackIt(x, y) {
+  if (state !== 'focus') return; state = 'crack'; const t = cur, u = t.u; show(el.ask, false); show(el.hits, false);
+  const [ix, iy] = x == null ? [.12, .05] : S.hitPoint(t, x, y); t.crack(ix, iy); u.uGold.value = t.done ? 1 : 0; sfx.crack();
+  if (!calm) gsap.fromTo(P, { jolt: .4 }, { jolt: 0, duration: .4 });
+  breaking = gsap.timeline().fromTo(u.uReach, { value: 0 }, { value: 1.1, duration: T(.26), ease: 'power2.out' })
+    .add(sfx.burst, T(.5)).to(u.uT, { value: calm ? .3 : .26, duration: T(1.0), ease: 'power3.out' }, T(.5)).to(u.uT, { value: .34, duration: 16, ease: 'none' })
+    .add(() => openCard(t), T(.78));
+}
+function openCard(t) {
+  state = 'card'; const d = t.data; $('#c-label').textContent = d.label; $('#c-q').textContent = d.q; $('#c-why').textContent = d.why;
+  $('#c-list').replaceChildren(...d.covers.map(c => Object.assign(document.createElement('li'), { textContent: c })));
+  const a = $('#c-src'); a.href = d.src.url; a.textContent = d.src.name; $('#c-note').textContent = d.src.note;
+  el.card.scrollTop = 0; show(el.card, true); $('#c-q').focus({ preventScroll: true });
+}
+function closeCard() {
+  if (state !== 'card') return; state = 'mend'; const t = cur, u = t.u, first = !t.done; show(el.card, false); breaking.kill();
+  gsap.timeline().to(u.uT, { value: 0, duration: T(.95), ease: 'power2.inOut' }).to(u.uDone, { value: 1, duration: T(.5) }, T(.5)).to(u.uGold, { value: 1, duration: T(.4) }, T(.6))
+    .add(() => sfx.mend(S.tiles.filter(o => o.done).length), T(.85))
+    .add(() => { t.done = true; progress(); release(); show(el.hits, true); if (S.tiles.every(o => o.done) && first) finale(); else { t.btn.focus({ preventScroll: true }); say(count() + ' of 6 cracked.'); } }, T(1.25));
+}
+const count = () => S.tiles.filter(t => t.done).length;
+function progress() { const n = count(); el.count.textContent = n ? `${n} of 6 cracked` : 'Pick a question'; [...el.pips.children].forEach((p, i) => p.classList.toggle('on', S.tiles[i].done)); }
+
+function finale() {
+  state = 'end'; show(el.bar, false); show(el.hits, false);
+  const [y1, y2, sz] = S.port ? [.52, -.34, .24] : [.64, -.60, .40], A = S.bg.f.sA.value, B = S.bg.f.sB.value;
+  gsap.timeline({ delay: T(.9) }).to(P, { spin: '+=1.1', ring: .84, duration: T(1.3), ease: 'power2.in' })
+    .add(() => { sfx.hit(); sfx.burst(); if (!calm) gsap.fromTo(P, { jolt: .5 }, { jolt: 0, duration: .9 }); S.tiles.forEach(t => { gsap.to(t.u.uT, { value: 1.0, duration: T(2.4), ease: 'power3.out' }); gsap.to(t, { pop: 0, duration: T(.7), delay: T(1.6), ease: 'power1.in' }); }); })
+    .to(P, { flare: .8, duration: T(.2) }, '<').to(P, { flare: 0, duration: T(1.2) }).to(P, { shake: 1, duration: T(1.5), ease: 'power2.inOut' }, '<-.2').to(P, { mist: .86, duration: T(1.8), ease: 'power2.inOut' }, '<')
+    .add(() => { S.bg.word('A', TITLES.end[0], y1, sz); S.bg.word('B', TITLES.end[1], y2, sz); A.x = B.x = A.y = B.y = 0; gsap.to(A, { x: 1, duration: T(1.6), ease: 'power1.out' }); gsap.to(B, { x: 1, duration: T(1.6), delay: T(.35), ease: 'power1.out' }); }, '-=.9')
+    .fromTo(P, { pump: 0 }, { pump: 1, duration: T(2.0), ease: 'none' }, '-=.4')
+    .add(() => { show(el.end, true); el.again.focus({ preventScroll: true }); say('Interview cracked. You opened all six sample questions.'); }, '-=1.1');
+}
+function restart() {
+  gsap.killTweensOf(P);
+  show(el.end, false); S.tiles.forEach(t => { t.reset(); t.pop = t.dim = t.focus = 0; t.draw(S.face(t)); t.btn.setAttribute('aria-label', t.data.label + '. ' + t.data.q); }); progress(); S.bg.f.sA.value.x = S.bg.f.sB.value.x = 0;
+  Object.assign(P, { hold: 0, shut: 0, touch: 0, shake: 0, pump: 0, intro: 0, back: 0, ring: 1, dark: 0, white: 0, flare: 0, burst: 0, dawn: 0, mist: 1 }); el.hint.textContent = 'Hold to close the gap'; el.ring.style.strokeDashoffset = 1; open();
+}
+
+function buildUi() {
+  el.pips.replaceChildren(...TILES.map(() => document.createElement('i')));
+  $('#list').replaceChildren(...TILES.map(d => { const x = document.createElement('details'), s = document.createElement('summary'), ul = document.createElement('ul'), w = document.createElement('p'), l = document.createElement('p'), a = document.createElement('a'); s.textContent = d.q; ul.append(...d.covers.map(c => Object.assign(document.createElement('li'), { textContent: c }))); w.textContent = 'The second why: ' + d.why; a.href = d.src.url; a.textContent = d.src.name; l.append(a, ' (' + d.src.note + ')'); x.append(s, ul, w, l); return x; }));
+  addEventListener('pointermove', e => { if (!S || calm) return; S.mouse.set(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2, 0); });
+  // hold: anywhere on the stage, or the button by keyboard
+  const st = $('#stage'); for (const t of [st, el.hold]) { t.addEventListener('pointerdown', e => { if (e.button) return; if (state === 'gap' || state === 'hold') { e.preventDefault(); try { t.setPointerCapture(e.pointerId); } catch { } press(true); } }); for (const k of ['pointerup', 'pointercancel', 'lostpointercapture']) t.addEventListener(k, () => press(false)); t.addEventListener('contextmenu', e => e.preventDefault()); }
+  el.hold.addEventListener('keydown', e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); if (!e.repeat) press(true); } }); el.hold.addEventListener('keyup', () => press(false)); el.hold.addEventListener('blur', () => press(false));
+  el.skip.onclick = () => { if (state === 'intro') arrive(); else if (state === 'gap' || state === 'hold') contact(); };
+  el.sound.onclick = () => { const v = sfx.toggle(); el.sound.setAttribute('aria-pressed', v); el.sound.textContent = v ? 'Sound on' : 'Sound off'; };
+  // drag to turn the ring
+  const ang = e => Math.atan2(innerHeight / 2 - e.clientY, e.clientX - innerWidth / 2);
+  addEventListener('pointerdown', e => { if (state === 'orbit' && !e.button) drag = { a: ang(e), x: e.clientX, y: e.clientY, far: 0, t: performance.now() }; });
+  addEventListener('pointermove', e => { if (!drag) return; let d = ang(e) - drag.a; if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; drag.far = Math.max(drag.far, Math.hypot(e.clientX - drag.x, e.clientY - drag.y)); if (drag.far > 7 && state === 'orbit') { const n = performance.now(); P.spin += d; vel = Math.max(-3, Math.min(3, d / Math.max(.008, (n - drag.t) / 1000))); drag.t = n; } drag.a = ang(e); });
+  let moved = false; const drop = () => { moved = !!drag && drag.far > 7; drag = null; }; addEventListener('pointerup', drop); addEventListener('pointercancel', drop);
+  requestAnimationFrame(function link() { if (!S?.tiles) return state === 'plain' ? 0 : requestAnimationFrame(link);
+    S.tiles.forEach(t => { const b = t.btn = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', t.data.label + '. ' + t.data.q);
+      b.onpointerenter = e => { if (e.pointerType === 'mouse') hovered = t; }; b.onpointerleave = () => { if (hovered === t) hovered = null; }; b.onfocus = () => { if (b.matches(':focus-visible')) hovered = t; }; b.onblur = () => { if (hovered === t) hovered = null; };
+      b.onclick = e => { if (moved) { moved = false; return; } if (state === 'orbit') select(t); else if (state === 'focus' && cur === t) e.detail ? crackIt(e.clientX, e.clientY) : crackIt(); }; el.hits.append(b); }); });
+  el.crack.onclick = () => crackIt(); el.back.onclick = unselect; $('#c-close').onclick = closeCard; el.again.onclick = restart;
+  addEventListener('keydown', e => { if (e.key === 'Escape') state === 'card' ? closeCard() : unselect(); });
+}
+boot();
