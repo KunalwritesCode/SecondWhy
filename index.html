@@ -44,9 +44,10 @@ button.pill:hover{background:#fff}
 header{position:fixed;inset:18px 18px auto;display:flex;justify-content:space-between;gap:10px;pointer-events:none;z-index:6}
 header div{display:flex;gap:8px}header button{pointer-events:auto}
 #logo{font:400 23px/1 var(--serif);letter-spacing:-.01em}
-#skip{position:static}#skip:not(.on){display:none}
+#skip,#nav{position:static}#skip:not(.on),#nav:not(.on){display:none}
+#nav{padding:0 5px;gap:0}#nav a{color:inherit;text-decoration:none;font-weight:600;padding:6px 15px;border-radius:99px;transition:background .4s}#nav a:hover{background:var(--mint)}#nav a[aria-current]{background:var(--pine);color:var(--white)}
 </style>
-<header><span class="pill" id="logo">Second Why</span><div><button class="pill f" id="skip" type="button" inert>Skip</button><button class="pill" id="sound" type="button" aria-pressed="false">Sound off</button></div></header>
+<header><button class="pill" id="home" type="button"><span id="logo">Second Why</span></button><div><button class="pill f" id="skip" type="button" inert>Skip</button><nav class="pill f" id="nav" aria-label="Pages" inert><a href="#practice" data-v="practice" aria-current>Practice</a><a href="#map" data-v="map">Map</a><a href="#library" data-v="library">Library</a></nav><button class="pill" id="sound" type="button" aria-pressed="false">Sound off</button></div></header>
 
 <style>
 #hold{left:50%;top:50%;width:92px;height:92px;margin:-46px;border-radius:50%;z-index:5;font-weight:600;transform:scale(.6);touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;background:rgba(252,252,252,.5);border:1px solid rgba(255,255,255,.95);box-shadow:0 10px 40px rgba(28,72,57,.16),inset 0 1px 0 #fff;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
@@ -87,7 +88,7 @@ header div{display:flex;gap:8px}header button{pointer-events:auto}
 #foot{display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between}#foot p{margin:0;line-height:1.4;flex:1 1 230px}#foot a{color:inherit;font-weight:600;text-underline-offset:3px}#c-note{display:block;font-size:14px;color:#4a6b5e}
 #end{display:grid;justify-items:center;gap:14px;width:min(90vw,620px);text-align:center}#end p{margin:0;line-height:1.4}.row{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
 #list{display:none}
-body.plain{overflow:auto;height:auto;background:var(--mint)}body.plain #stage,body.plain #sound,body.plain #hits,body.plain .f{display:none}
+body.plain{overflow:auto;height:auto;background:var(--mint)}body.plain #stage,body.plain #sound,body.plain #hits,body.plain #map,body.plain .f{display:none}
 body.plain #list{display:grid;gap:10px;max-width:760px;margin:96px auto 40px;padding:0 16px}#list details{background:#fff;border-radius:20px;padding:16px 20px}#list summary{font:400 25px/1.15 var(--serif);cursor:pointer}#list a{color:inherit}
 @media(max-width:600px){header{inset:12px 12px auto}.pill{padding:0 16px}#hint,#bar,#ask,#end{bottom:20px}#hold{width:76px;height:76px;margin:-38px}#bar{padding-right:16px;gap:6px 10px}#roles button{padding:0 14px}#count{display:none}#c-close{width:100%;justify-content:center}}
 @media(max-height:560px){#hold{width:66px;height:66px;margin:-33px;font-size:14px}#hint{display:none}#ask{padding:10px 18px;gap:8px;bottom:10px}#ask p{font-size:20px}#end p{display:none}}
@@ -99,7 +100,56 @@ body.plain #list{display:grid;gap:10px;max-width:760px;margin:96px auto 40px;pad
   <div id="why"><h3>The second why</h3><p id="c-why"></p></div>
   <div id="foot"><p><a id="c-src" target="_blank" rel="noopener"></a><span id="c-note"></span></p><button class="pill dark" id="c-close" type="button">Put it back together</button></div>
 </section>
-<div class="f" id="end" inert><p></p><div class="row"><button class="pill dark" id="next" type="button">Try the next role</button><button class="pill" id="again" type="button">Do this one again</button></div></div>
+<div class="f" id="end" inert><p></p><div class="row"><button class="pill dark" id="see" type="button">See the topic map</button><button class="pill" id="next" type="button">Try the next role</button><button class="pill" id="again" type="button">Do this one again</button></div></div>
+
+<style>
+#map{position:fixed;inset:0;overflow:hidden;pointer-events:none;visibility:hidden}#map.on{visibility:visible}#map:not(.on) *{visibility:hidden!important}
+#map button{position:absolute;left:0;top:0;pointer-events:auto;color:var(--pine);text-shadow:0 0 10px #fff,0 0 4px #fff}#map button:disabled{pointer-events:none;color:var(--pine)}
+.g{padding:14px 18px;font:400 26px/1 var(--serif);white-space:nowrap;opacity:0;transition:opacity .6s}.g b{font-weight:400;display:block}.g span{display:none}.g.in{opacity:1}.g.off{visibility:hidden;opacity:0}
+.g:hover b{color:var(--leaf)}.g.head{font-size:clamp(30px,3.4vw,46px)}.g.head span{display:block;font:500 15px/1.35 "Instrument Sans",sans-serif;white-space:normal;width:min(250px,56vw);margin:8px auto 0;text-align:center}
+.t{padding:0 10px 8px;font-weight:600;font-size:15px;line-height:1.2;white-space:nowrap;opacity:0;visibility:hidden;transition:opacity .5s .15s}.t.on{opacity:1;visibility:visible}#map:not(.ready) .t.late{opacity:0}.t:hover,.t.sel{color:var(--leaf)}.t.sel{text-decoration:underline;text-decoration-color:var(--gold);text-decoration-thickness:2px;text-underline-offset:4px}
+#dock{left:50%;bottom:24px;translate:-50% 0;z-index:6;display:flex;align-items:center;gap:4px;padding:5px;border-radius:99px;background:rgba(252,252,252,.82);border:1px solid #fff;box-shadow:0 10px 40px rgba(28,72,57,.14);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);white-space:nowrap}
+#dock span{padding:0 16px;min-height:44px;display:inline-flex;align-items:center;font-weight:600}#dock button{min-height:44px;min-width:44px;border-radius:99px;padding:0 14px;font-weight:600}#dock button:hover{background:var(--mint)}#dock:not(.in):not(.path) button,#dock.path #prev,#dock.path #nextg{display:none}#map.picked .g.head span{display:none}#dock svg{width:18px;height:18px;display:block}
+#topic{right:16px;top:78px;bottom:16px;width:min(400px,38vw);overflow:auto;overscroll-behavior:contain;border-radius:28px;padding:26px 28px 28px;z-index:8;background:rgba(252,252,252,.93);border:1px solid #fff;box-shadow:0 30px 90px rgba(28,72,57,.2);transform:translateX(30px)}#topic.on{transform:none}
+#topic h2{margin:2px 0 8px;font:400 clamp(32px,3vw,42px)/1.02 var(--serif);outline:0;box-shadow:none;padding-right:44px}#topic h3{margin:0 0 6px;font-size:15px;font-weight:600;color:#4a6b5e}#topic p{margin:0}
+#t-group{font-weight:600;color:var(--leaf)}#t-is{font-size:17px;line-height:1.4}#t-close{position:absolute;right:18px;top:18px;width:44px;height:44px;border-radius:50%;display:grid;place-items:center}#t-close:hover{background:var(--mint)}#t-close svg{width:18px;height:18px}
+.say{background:var(--pine);color:var(--mint);border-radius:20px;padding:16px 20px 18px;margin:20px 0 14px}.say h3{color:var(--gold)!important}.say p{font:400 25px/1.1 var(--serif);text-wrap:balance}#topic .say p+h3{margin-top:18px}
+#t-recall{display:flex;gap:4px;background:var(--mint);padding:4px;border-radius:99px;margin-bottom:22px}#t-recall button{flex:1 1 auto;min-height:44px;padding:0 10px;border-radius:99px;font-weight:600;font-size:15px;white-space:nowrap}#t-recall [aria-pressed=true]{background:#fff;box-shadow:0 2px 10px rgba(28,72,57,.14)}#t-recall button:nth-child(2)[aria-pressed=true]{background:var(--living)}#t-recall button:nth-child(3)[aria-pressed=true]{background:var(--pine);color:var(--gold)}
+#t-covers{margin-bottom:22px}#t-covers summary{font-weight:600;cursor:pointer;min-height:32px}#t-covers ul{margin:6px 0 0;padding-left:18px;line-height:1.45}#t-covers li{margin:5px 0}
+.ln{margin-bottom:20px}.ln ul{list-style:none;margin:0;padding:0}.ln li{padding:9px 0;border-top:1px solid #dcebe3;line-height:1.35;font-size:15px;color:#2b4f42}.ln li button{display:block;font-weight:600;font-size:16px;color:var(--pine);padding:2px 0;text-align:left;text-decoration:underline;text-decoration-color:#a9c4b6;text-underline-offset:3px}.ln li button:hover{color:var(--leaf);text-decoration-color:currentColor}
+#t-path{width:100%;justify-content:center;margin-bottom:22px}#t-src{color:inherit;font-weight:600;text-underline-offset:3px}#t-note{display:block;font-size:14px;color:#4a6b5e}
+[hidden]{display:none!important}
+</style>
+<div id="map" inert role="group" aria-label="Topic map"></div>
+<div class="f" id="dock" inert><button id="prev" type="button" aria-label="Previous group"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.5 4 6.5 10l6 6"/></svg></button><span id="d-text">Pick a group</span><button id="nextg" type="button" aria-label="Next group"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7.500 4 6 6-6 6"/></svg></button><button id="whole" type="button">Whole map</button></div>
+<aside class="f" id="topic" inert aria-labelledby="t-name">
+  <button id="t-close" type="button" aria-label="Close topic"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m4 4 12 12M16 4 4 16"/></svg></button>
+  <p id="t-group"></p><h2 id="t-name" tabindex="-1"></h2><p id="t-is"></p>
+  <div class="say"><h3>Say this out loud</h3><p id="t-q"></p><h3>The second why</h3><p id="t-why"></p></div>
+  <div id="t-recall" role="group" aria-label="How well can you explain it?"></div>
+  <details id="t-covers"><summary>What a strong answer covers</summary><ul></ul></details>
+  <button class="pill dark" id="t-path" type="button">Show what leads here</button>
+  <div class="ln" id="t-from"><h3>Comes from</h3><ul></ul></div>
+  <div class="ln" id="t-to"><h3>Leads to</h3><ul></ul></div>
+  <h3>Learn it free</h3><p><a id="t-src" target="_blank" rel="noopener"></a><span id="t-note"></span></p>
+</aside>
+
+<style>
+#lib{inset:0;z-index:4;overflow:auto;background:rgba(252,252,252,.90);padding:110px max(20px,calc((100vw - 1120px)/2)) 80px;transform:none;-webkit-mask-image:linear-gradient(transparent 62px,#000 100px);mask-image:linear-gradient(transparent 62px,#000 100px)}
+#lib h2{margin:0;font:400 clamp(44px,7vw,92px)/.95 var(--serif);letter-spacing:-.015em;outline:0;box-shadow:none;text-wrap:balance}#lib h2 i{font:400 1.25em/.7 "Pinyon Script",cursive;margin-right:-.04em}
+#l-sub{margin:16px 0 34px;font-size:18px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chips button,#only{min-height:44px;padding:0 17px;border-radius:99px;font-weight:600;background:var(--mint)}.chips button:hover,#only:hover{background:var(--sage)}.chips [aria-pressed=true],#only[aria-pressed=true]{background:var(--pine);color:var(--white)}#only[aria-pressed=true]{color:var(--gold)}
+.two{display:flex;flex-wrap:wrap;gap:6px 22px;margin-top:8px}#l-count{min-height:24px;margin:16px 0 6px;font-weight:600;color:#4a6b5e}
+#rows{list-style:none;margin:0;padding:0;border-top:1px solid #bcd6c9}#rows li{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1.3fr) minmax(0,.9fr);gap:6px 32px;padding:20px 0;border-bottom:1px solid #d5e6dd}
+.n a{display:block;font:400 27px/1.08 var(--serif);color:var(--pine);text-decoration:none}.n a:hover{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}.n span{color:#4a6b5e;font-size:15px}#rows p{margin:3px 0 0;line-height:1.45}
+.m{font-size:15px;line-height:1.5;margin-top:4px}.m span{display:block}.m span+span{color:#4a6b5e}.star{font-weight:600;padding-left:20px;position:relative}.star::before{content:"";position:absolute;left:0;top:4px;width:14px;height:14px;background:#C8932B;clip-path:polygon(50% 0,60% 40%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 40%)}
+.tp{grid-column:2/-1;display:flex;flex-wrap:wrap;gap:2px 16px}.tp:empty{display:none}.tp button{font-size:15px;font-weight:600;color:var(--leaf);min-height:32px;padding:0;text-decoration:underline;text-decoration-color:#a9c4b6;text-underline-offset:3px}.tp button:hover{text-decoration-color:currentColor}
+#none{padding:40px 0;font-size:18px}
+@media(max-width:760px){.t.late,#map.picked .g.head{opacity:0!important;visibility:hidden}#topic{left:8px;right:8px;top:auto;bottom:8px;width:auto;height:55svh;padding:20px 20px 24px;transform:translateY(40px);z-index:9}#topic h2{font-size:31px}#t-close{top:10px;right:10px}.say p{font-size:23px}
+#lib{padding-top:92px}#rows li{grid-template-columns:minmax(0,1fr);gap:4px}.tp{grid-column:1}.g{padding:10px}.t{font-size:14px;padding:0 6px 6px}}
+@media(max-width:600px){body[data-view] #logo{font-size:0}body[data-view] #logo::before{content:"";display:block;width:18px;height:18px;background:var(--leaf);clip-path:polygon(50% 0,60% 40%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 40%)}body[data-view] #home{padding:0 13px}#nav a{padding:6px 11px}#sound{padding:0 13px}#dock button{padding:0 11px}}
+</style>
+<section class="f" id="lib" inert aria-labelledby="l-h"><h2 id="l-h" tabindex="-1"><i>F</i>ree, and worth your time.</h2><p id="l-sub"></p><div id="filters"></div><p id="l-count" aria-live="polite"></p><ul id="rows"></ul><p id="none" hidden>Nothing matches all of those. <button class="pill" type="button">Clear filters</button></p></section>
 <section id="list" aria-label="Interview questions as a list"></section>
 <p class="sr" id="live" aria-live="polite"></p>
 <noscript><p style="position:relative;z-index:30;padding:20px">This scene needs JavaScript.</p></noscript>

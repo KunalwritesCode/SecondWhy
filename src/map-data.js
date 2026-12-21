@@ -1,14 +1,14 @@
 // The topic map. Eight groups, from maths to roles. Every link says why it exists.
 // Group positions are for a wide screen; map.js turns them upright on a phone.
 export const GROUPS = [
-  { id: 'maths', name: 'Maths', at: [-3.55, .55], say: 'Just enough to explain why training works.' },
-  { id: 'ml', name: 'Machine learning', at: [-2.45, -.62], say: 'How a model learns, and how you know it did.' },
-  { id: 'dl', name: 'Deep learning', at: [-1.35, .62], say: 'Layers, and how error flows back through them.' },
-  { id: 'llm', name: 'Language models', at: [-.15, -.55], say: 'What happens between your prompt and the reply.' },
-  { id: 'build', name: 'Building', at: [1.05, .72], say: 'Turning a model into something people can rely on.' },
-  { id: 'prove', name: 'Proving it', at: [1.35, -.80], say: 'Showing it works, with numbers you can defend.' },
-  { id: 'people', name: 'With people', at: [2.55, -.05], say: 'Scoping, explaining and standing behind your choices.' },
-  { id: 'roles', name: 'Roles', at: [3.65, .55], say: 'Where all of it is asked.' },
+  { id: 'maths', name: 'Maths', at: [-3.45, .95], say: 'Just enough to explain why training works.' },
+  { id: 'ml', name: 'Machine learning', at: [-2.62, -.72], say: 'How a model learns, and how you know it did.' },
+  { id: 'dl', name: 'Deep learning', at: [-1.42, 1.02], say: 'Layers, and how error flows back through them.' },
+  { id: 'llm', name: 'Language models', at: [-.42, -.60], say: 'What happens between your prompt and the reply.' },
+  { id: 'build', name: 'Building', at: [.95, 1.02], say: 'Turning a model into something people can rely on.' },
+  { id: 'prove', name: 'Proving it', at: [1.62, -1.00], say: 'Showing it works, with numbers you can defend.' },
+  { id: 'people', name: 'With people', at: [2.62, .42], say: 'Scoping, explaining and standing behind your choices.' },
+  { id: 'roles', name: 'Roles', at: [3.72, -.62], say: 'Where all of it is asked.' },
 ];
 const t = (id, g, name, is, q, why, src) => ({ id, g, name, is, q, why, src });
 export const TOPICS = [

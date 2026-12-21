@@ -1,0 +1,66 @@
+// Everything you read and press on the topic map: group names, topic names, the side panel and the bottom bar.
+import { GROUPS, TOPICS, LINKS } from './map-data.js';
+import { pathTo, indexOf } from './map.js';
+import { source } from './sources.js';
+import { ROLES } from './content.js';
+import * as store from './store.js';
+
+const $ = s => document.querySelector(s), byId = Object.fromEntries(TOPICS.map(t => [t.id, t])), group = id => GROUPS.find(g => g.id === id);
+const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+const show = (e, v) => { e.classList.toggle('on', v); e.inert = !v; };
+const answers = Object.fromEntries(ROLES.flatMap(r => r.tiles).map(t => [t.id, t.covers]));
+const STATES = ['Not yet', 'Shaky', 'I can explain it'];
+
+export class MapUi {
+  constructor(ctx) {
+    Object.assign(this, ctx); this.map = this.S.map; this.S.calm = this.calm; this.group = null; this.topic = null; this.path = null;
+    this.box = $('#map'); this.panel = $('#topic'); this.dock = $('#dock');
+    this.groupBtns = GROUPS.map(g => { const b = el('button', { type: 'button', className: 'g', onclick: () => this.go(null, g.id), onpointerenter: e => { if (e.pointerType === 'mouse' && !this.group && !this.path) this.map.lightGroup(g.id); }, onpointerleave: () => { if (!this.group && !this.path) this.map.light(null); } }, el('b', { textContent: g.name }), el('span', { textContent: g.say })); b.onfocus = b.onpointerenter.bind(null, { pointerType: 'mouse' }); this.box.append(b); return b; });
+    this.topicBtns = TOPICS.map(t => { const b = el('button', { type: 'button', className: 't', textContent: t.name, onclick: () => this.go(t.id), onpointerenter: () => { this.map.over = t.id; if (!this.path && !this.topic) this.map.light(t.id); }, onpointerleave: () => { this.map.over = null; if (!this.path && !this.topic) this.map.light(null); } }); this.box.append(b); return b; });
+    $('#t-close').onclick = () => this.back(); $('#t-path').onclick = () => this.showPath(this.path ? null : this.topic);
+    $('#whole').onclick = () => this.path ? this.showPath(null) : this.go(null, null); $('#prev').onclick = () => this.step(-1); $('#nextg').onclick = () => this.step(1);
+    $('#t-recall').replaceChildren(...STATES.map((s, v) => el('button', { type: 'button', textContent: s, onclick: () => { store.setRecall(this.topic, v); if (v) this.sfx.mend(v); this.recall(); this.say(byId[this.topic].name + ': ' + s); } })));
+  }
+  enter(topic) { this.map.lu.uDraw.value = this.calm ? 1 : 0; this.t0 = performance.now(); this.show(true); this.group = this.topic = this.path = null; show(this.panel, false); this.map.light(null); this.frame(true); if (!this.calm) this.map.view.h *= .45; if (topic) this.go(topic); else this.refresh(); }
+  show(v) { show(this.box, v); show(this.dock, v); if (!v) show(this.panel, false); else { if (this.topic && !(this.path && innerWidth <= 760)) show(this.panel, true); this.refresh(); } }
+  resize() { if (this.S.mode === 'map') this.frame(true); }
+  step(d) { const i = GROUPS.findIndex(g => g.id === this.group); this.go(null, GROUPS[(i + d + GROUPS.length) % GROUPS.length].id); }
+  back() { if (this.path) return this.showPath(null); if (this.topic) { const b = this.topicBtns[indexOf(this.topic)]; this.go(null, this.group); b.focus({ preventScroll: true }); } else if (this.group) this.go(null, null); }
+  // Open a topic, a group, or (with neither) the whole map.
+  go(topic, g) {
+    if (topic && !byId[topic]) topic = null; this.path = null; this.topic = topic || null; this.group = topic ? byId[topic].g : g || null; this.map.focus = this.group; this.map.sel = this.topic; this.map.over = null; this.map.light(this.topic);
+    history.replaceState(null, '', this.topic ? '#topic-' + this.topic : '#map'); if (topic) { this.fill(byId[topic]); this.sfx.tick(2); } show(this.panel, !!topic); this.refresh(); this.frame();
+    if (topic) $('#t-name').focus({ preventScroll: true }); else this.say(this.group ? group(this.group).name + '. ' + group(this.group).say : 'Whole map');
+  }
+  showPath(id) {
+    this.path = id; if (id) { const role = byId[id].g === 'roles', set = pathTo(id, role ? 1 : 9); this.map.focus = null; this.map.light(id, set); this.say(set.size - 1 + ' topics lead to ' + byId[id].name); } else { this.map.focus = this.group; this.map.light(this.topic); }
+    if (innerWidth <= 760) show(this.panel, !id); this.refresh(); this.frame();
+  }
+  frame(now) { // leave room for the header, the bar and the panel
+    const w = innerWidth, h = innerHeight, small = w <= 760, r = { l: small ? 4 : 20, t: small ? 64 : 70, r: w - (small ? 4 : 20), b: h - 84 };
+    if (this.topic && !(this.path && small)) { if (small) r.b = h * .43; else r.r = w - this.panel.offsetWidth - 40; }
+    const m = this.map; m.frame(this.path ? m.boxOf(m.litNodes) : this.group ? m.boxGroup(this.group) : m.boxAll(), r, w, h, now);
+  }
+  refresh() {
+    const ready = TOPICS.filter(t => t.g !== 'roles'), n = ready.filter(t => store.recall(t.id) === 2).length, i = GROUPS.findIndex(g => g.id === this.group);
+    this.dock.classList.toggle('in', !!this.group); $('#d-text').textContent = this.path ? 'What leads to ' + byId[this.path].name : this.group ? group(this.group).name : n ? `${n} of ${ready.length} you can explain` : 'Pick a group';
+    $('#t-path').textContent = this.path ? 'Back to the group' : 'Show what leads here'; $('#whole').textContent = this.path ? 'Back' : 'Whole map'; this.dock.classList.toggle('path', !!this.path); this.box.classList.toggle('picked', !!this.topic); if (this.box.classList.contains('on')) show(this.dock, !(innerWidth <= 760 && this.topic && !this.path)); $('#prev').disabled = $('#nextg').disabled = i < 0;
+    this.groupBtns.forEach((b, k) => { b.disabled = !!this.group || !!this.path; b.classList.toggle('head', this.group === GROUPS[k].id && !this.path); b.classList.toggle('off', !!this.path || (!!this.group && this.group !== GROUPS[k].id)); });
+    this.topicBtns.forEach((b, k) => { const t = TOPICS[k], v = this.path ? this.map.litNodes.has(t.id) : this.group ? this.group === t.g : t.g === 'roles'; b.classList.toggle('on', v); b.classList.toggle('late', !this.group && !this.path); b.classList.toggle('sel', t.id === (this.path || this.topic)); b.disabled = !v; b.setAttribute('aria-label', t.name + ', ' + STATES[store.recall(t.id)].toLowerCase()); });
+  }
+  recall() { const v = store.recall(this.topic); [...$('#t-recall').children].forEach((b, i) => b.setAttribute('aria-pressed', i === v)); this.refresh(); }
+  fill(t) {
+    $('#t-group').textContent = group(t.g).name; $('#t-name').textContent = t.name; $('#t-is').textContent = t.is; $('#t-q').textContent = t.q; $('#t-why').textContent = t.why;
+    const list = (id, items, end) => { const box = $(id); box.hidden = !items.length; box.querySelector('ul').replaceChildren(...items.map(l => el('li', {}, el('button', { type: 'button', textContent: byId[l[end]].name, onclick: () => this.go(l[end]) }), el('span', { textContent: l[2] })))); };
+    list('#t-from', LINKS.filter(l => l[1] === t.id), 0); list('#t-to', LINKS.filter(l => l[0] === t.id), 1);
+    const c = answers[t.id], d = $('#t-covers'); d.hidden = !c; d.open = false; if (c) d.querySelector('ul').replaceChildren(...c.map(x => el('li', { textContent: x })));
+    const s = source(t.src), a = $('#t-src'); a.href = s.url; a.textContent = s.name; $('#t-note').textContent = s.by + '. ' + s.note; this.panel.scrollTop = 0; $('#t-path').hidden = !LINKS.some(l => l[1] === t.id); this.recall();
+  }
+  tick() { // keep the names on their pearls
+    const S = this.S, m = this.map, u = m.lu.uDraw; if (u.value < 1.3) u.value = this.calm ? 1.4 : Math.min(1.4, u.value + (this.last ? Math.min(.05, S.t - this.last) : 0) * .55); this.last = S.t;
+    const k = S.h / 2 / m.view.h, gs = Math.max(17, Math.min(38, k * .19)), done = u.value > .9;
+    GROUPS.forEach((g, i) => { const b = this.groupBtns[i]; if (b.classList.contains('off')) return; const [x, y] = S.project(m.home[i]); b.style.transform = `translate(${x}px,${y}px) translate(-50%,-50%)`; if (!this.group) b.style.fontSize = gs + 'px'; else b.style.fontSize = ''; b.classList.toggle('in', u.value * 1.5 - ((m.port ? -m.home[i].y : m.home[i].x) + 4) / 8 * 1.15 > .05); });
+    TOPICS.forEach((t, i) => { const b = this.topicBtns[i]; if (!b.classList.contains('on')) return; const [x, y] = S.project(m.pos[i]); b.style.transform = `translate(${x}px,${y}px) translate(-50%,0)`; const pr = k * (t.g === 'roles' ? .108 : .076) * (m.port ? 1.05 : 1) * (1 + m.hot[i] * .28); b.style.paddingTop = pr * 2 + 6 + 'px'; b.style.marginTop = -pr + 'px'; });
+    this.box.classList.toggle('ready', done);
+  }
+}

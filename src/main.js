@@ -3,14 +3,16 @@ import { gsap } from '../vendor/libs.js';
 import { Stage } from './stage.js';
 import { ROLES, TITLES, QUESTIONS } from './content.js';
 import * as store from './store.js';
+import { MapUi } from './mapui.js';
+import { buildLibrary } from './library.js';
 import * as sfx from './sound.js';
 
 const $ = s => document.querySelector(s), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const el = { load: $('#load'), hold: $('#hold'), ring: $('#hold circle'), hint: $('#hint'), skip: $('#skip'), sound: $('#sound'), hits: $('#hits'), bar: $('#bar'), pips: $('#pips'), count: $('#count'), ask: $('#ask'), crack: $('#crack'), roles: $('#roles'), next: $('#next'), back: $('#back'), card: $('#card'), end: $('#end'), again: $('#again'), live: $('#live') };
+const el = { load: $('#load'), hold: $('#hold'), ring: $('#hold circle'), hint: $('#hint'), skip: $('#skip'), sound: $('#sound'), hits: $('#hits'), bar: $('#bar'), pips: $('#pips'), count: $('#count'), ask: $('#ask'), crack: $('#crack'), roles: $('#roles'), next: $('#next'), nav: $('#nav'), see: $('#see'), back: $('#back'), card: $('#card'), end: $('#end'), again: $('#again'), live: $('#live') };
 const show = (e, v) => { e.classList.toggle('on', v); e.inert = !v; };
 const say = t => { el.live.textContent = t; };
 const T = s => calm ? Math.min(s, .25) : s;
-let S, P, state = 'load', holding = false, cur = null, breaking = null, hovered = null, drag = null, vel = 0, slow = 0, frames = 0, asked = 0, slot = 'A', early = null, role = ROLES[0];
+let S, P, state = 'load', holding = false, cur = null, breaking = null, hovered = null, drag = null, vel = 0, slow = 0, frames = 0, asked = 0, slot = 'A', early = null, role = ROLES[0], met = false, ui = null, lib = null, before = 'practice', frozen = false;
 
 function plain() { // no WebGL, or the 3D failed to load: the questions still work
   document.body.classList.add('plain'); el.load.remove(); state = 'plain';
@@ -25,8 +27,10 @@ async function boot() {
   } catch (e) { console.error(e); return plain(); }
   S.update(0); S.render(); addEventListener('resize', () => S.resize());
   if (window.SW_DEBUG) { gsap.ticker.remove(gsap.updateRoot); let t = 0; window.SW = { S, P, get state() { return state; }, step(sec) { for (let k = 0; k < sec * 30; k++) { t += 1 / 30; gsap.updateRoot(t); tick(1 / 30); } S.render(); } }; window.ready = 1; }
-  else { let last = performance.now(); requestAnimationFrame(function f(n) { const dt = Math.min(.05, (n - last) / 1000), raw = n - last; last = n; tick(dt); S.render(); quality(raw); requestAnimationFrame(f); }); }
-  open();
+  else { let last = performance.now(); requestAnimationFrame(function f(n) { if (frozen) { last = n; return requestAnimationFrame(f); } const dt = Math.min(.05, (n - last) / 1000), raw = n - last; last = n; tick(dt); S.render(); quality(raw); requestAnimationFrame(f); }); }
+  ui = new MapUi({ S, calm, say, sfx, onPractice: practice });
+  addEventListener('resize', () => ui.resize()); addEventListener('hashchange', route);
+  if (/^#(map|library|topic-)/.test(location.hash)) { el.load.classList.add('gone'); P.mist = .5; P.petals = 1; state = 'ready'; route(); } else open();
 }
 
 // Titles sit in two slots, so one can dissolve while the next sharpens out of the light.
@@ -51,6 +55,7 @@ function arrive() {
 }
 
 function tick(dt) {
+  if (S.mode === 'map') { S.update(dt); ui.tick(); return; }
   if (state === 'hold' || state === 'gap') {
     if (holding) P.hold = Math.min(1, P.hold + dt / (calm ? .8 : 3.6)); else P.hold = Math.max(0, P.hold - dt * (.35 + P.hold * 1.1));
     if (!calm) P.shiver = holding ? Math.max(0, P.hold - .45) * 1.8 : 0;
@@ -75,6 +80,7 @@ function quality(ms) { if (document.hidden || ms > 400) return; slow += ms; if (
 function press(v) { if (v && (state === 'gap' || state === 'hold')) { holding = true; state = 'hold'; el.hint.textContent = 'Keep holding'; } else if (!v && holding) { holding = false; el.hint.textContent = P.hold > .5 ? 'So close. Hold again' : 'Hold to close the gap'; } el.hold.classList.toggle('down', holding); }
 
 function contact() {
+  met = true;
   dress();
   state = 'snap'; holding = false; sfx.strain(0); [el.hold, el.hint, el.skip].forEach(e => show(e, false)); el.hold.classList.remove('down');
   title(null, 0, 0, .8); const tl = gsap.timeline();
@@ -96,7 +102,7 @@ function dress() {
 const label = t => t.btn.setAttribute('aria-label', t.data.label + (t.done ? ', done. ' : '. ') + t.data.q);
 function popIn(then) {
   S.tiles.forEach((t, i) => gsap.to(t, { pop: 1, duration: T(1.5), delay: T(i * .09), ease: 'power3.out' }));
-  gsap.delayedCall(T(1.4), () => { state = 'orbit'; show(el.hits, true); show(el.bar, true); then?.(); });
+  gsap.delayedCall(T(1.4), () => { state = 'orbit'; show(el.hits, true); show(el.bar, true); show(el.nav, true); then?.(); });
 }
 function setRole(r) {
   if (state !== 'orbit' || r === role) return; state = 'swap'; role = r; show(el.hits, false); [...el.roles.children].forEach(b => b.setAttribute('aria-pressed', b.dataset.id === r.id));
@@ -161,6 +167,47 @@ function resume(r) {
 }
 function restart() { store.clearRole(role.id); resume(role); }
 
+// --- moving between the hands, the map and the library. The address bar follows: #map, #library, #topic-rag
+const mark = v => { el.nav.querySelectorAll('a').forEach(a => a.toggleAttribute('aria-current', a.dataset.v === v)); document.body.dataset.view = v; };
+const setHash = h => { if (location.hash !== h) history.replaceState(null, '', h || location.pathname + location.search); };
+function route() {
+  const h = location.hash.slice(1); if (h === 'library') library(); else if (h === 'map') toMap(); else if (h.startsWith('topic-')) toMap(h.slice(6)); else if (h === 'practice') practice();
+}
+function hideHands() { [el.hold, el.hint, el.skip, el.hits, el.bar, el.ask, el.card, el.end].forEach(e => show(e, false)); hovered = drag = null; }
+const busy = () => ['snap', 'swap', 'crack', 'mend', 'fly', 'load'].includes(state);
+function enterMap(topic) {
+  S.mode = 'map'; state = 'map'; show(el.nav, true); mark('map'); el.skip.classList.remove('on'); [S.bg.f.sA.value, S.bg.f.sB.value].forEach(v => { v.x = 0; });
+  gsap.to(P, { mist: .30, duration: T(1) }); ui.enter(topic); say('Topic map. Eight groups, from maths to roles.');
+}
+function toMap(topic) {
+  if (state === 'map') { if (!frozen) return ui.go(topic); }
+  if (busy()) return; closeLibrary(); early?.kill();
+  if (S.mode === 'map') { state = 'map'; mark('map'); ui.show(true); return ui.go(topic); }
+  hideHands(); if (state === 'focus' || state === 'card') { breaking?.kill(); S.tiles.forEach(t => { if (t.u.uT.value > 0) { t.reset(); } t.dim = t.focus = 0; }); cur = null; }
+  document.body.classList.remove('night'); P.dark = 0; mark('map'); setHash(topic ? '#topic-' + topic : '#map');
+  if (!met || calm) { gsap.killTweensOf(P); Object.assign(P, { petals: 1, white: 0, fly: 0 }); return enterMap(topic); }
+  // fly between the fingertips, through the light, and out over the map
+  state = 'fly'; sfx.hit(); [S.bg.f.sA.value, S.bg.f.sB.value].forEach(v => gsap.to(v, { y: 1, duration: .4 }));
+  gsap.timeline().to(P, { shake: 0, duration: P.shake > 0 ? .8 : .01, ease: 'power2.inOut' }).to(P, { back: 0, ring: 2.1, duration: 1.7, ease: 'power2.in' }).to(P, { fly: 1, duration: 1.9, ease: 'power3.in' }, '<.1')
+    .to(P, { flare: 1.2, duration: 1.0, ease: 'power2.in' }, '<.8').to(P, { white: 1, duration: .75, ease: 'power2.in' }, '-=.75')
+    .add(() => { P.flare = 0; P.fly = 0; P.ring = 1; S.tiles.forEach(t => { t.pop = 0; }); enterMap(topic); gsap.to(P, { white: 0, duration: 1.5, ease: 'power2.out' }); });
+}
+function practice() {
+  if (busy()) return; closeLibrary(); if (S.mode !== 'map' && (state === 'orbit' || !met && ['intro', 'arrive', 'gap', 'hold'].includes(state))) { mark('practice'); return setHash(''); }
+  state = 'swap'; mark('practice'); setHash(''); ui.show(false);
+  gsap.timeline().to(P, { white: 1, duration: T(.6), ease: 'power2.in' }).add(() => {
+    S.mode = 'hands'; gsap.killTweensOf(P); Object.assign(P, { fly: 0, back: 0, ring: 1, shake: 0, flare: 0, dark: 0, white: 1 });
+    if (met) { Object.assign(P, { mist: .06, intro: 1, hold: 1, shut: 1, touch: 1 }); S.tiles.forEach(t => { t.pop = 0; }); dress(); popIn(); gsap.to(P, { white: 0, duration: T(1.4) }); }
+    else { Object.assign(P, { mist: 1, intro: 0, hold: 0, shut: 0, touch: 0, white: 0 }); show(el.nav, false); open(); }
+  });
+}
+function library() {
+  if (busy() || frozen) return; lib ||= buildLibrary({ topic: id => toMap(id) }); early?.kill();
+  if (S.mode === 'map') { before = 'map'; ui.show(false); } else { before = 'practice'; hideHands(); if (state === 'focus' || state === 'card') { breaking?.kill(); S.tiles.forEach(t => { if (t.u.uT.value > 0) t.reset(); t.dim = t.focus = 0; }); cur = null; } }
+  state = 'library'; mark('library'); show(el.nav, true); setHash('#library'); show(lib, true); document.body.classList.remove('night'); S.bg.f.sA.value.x = S.bg.f.sB.value.x = 0; P.dark = 0; P.mist = .30; S.map.group.visible = S.root.visible = S.petals.visible = false; S.tiles.forEach(t => { t.group.visible = false; }); S.render(); frozen = true; lib.scrollTop = 0; lib.querySelector('h2').focus({ preventScroll: true });
+}
+function closeLibrary() { if (!frozen) return; frozen = false; show(lib, false); state = before === 'map' ? 'map' : 'orbit-back'; }
+
 function buildUi() {
   el.pips.replaceChildren(...role.tiles.map(() => document.createElement('i')));
   el.roles.replaceChildren(...ROLES.map(r => { const b = document.createElement('button'); b.type = 'button'; b.textContent = r.name; b.dataset.id = r.id; b.title = r.full; b.setAttribute('aria-pressed', r === role); b.onclick = () => setRole(r); return b; }));
@@ -180,7 +227,8 @@ function buildUi() {
     S.tiles.forEach(t => { const b = t.btn = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', t.data.label + '. ' + t.data.q);
       b.onpointerenter = e => { if (e.pointerType === 'mouse') hovered = t; }; b.onpointerleave = () => { if (hovered === t) hovered = null; }; b.onfocus = () => { if (b.matches(':focus-visible')) hovered = t; }; b.onblur = () => { if (hovered === t) hovered = null; };
       b.onclick = e => { if (moved) { moved = false; return; } if (state === 'orbit') select(t); else if (state === 'focus' && cur === t) e.detail ? crackIt(e.clientX, e.clientY) : crackIt(); }; el.hits.append(b); }); });
-  el.crack.onclick = () => crackIt(); el.back.onclick = unselect; $('#c-close').onclick = closeCard; el.again.onclick = restart; el.next.onclick = () => resume(ROLES[(ROLES.indexOf(role) + 1) % ROLES.length]);
-  addEventListener('keydown', e => { if (e.key === 'Escape') state === 'card' ? closeCard() : unselect(); });
+  el.crack.onclick = () => crackIt(); el.back.onclick = unselect; $('#c-close').onclick = closeCard; el.again.onclick = restart; el.see.onclick = () => toMap(); $('#home').onclick = () => { if (state !== 'load') practice(); };
+  el.nav.querySelectorAll('a').forEach(a => { a.onclick = e => { e.preventDefault(); ({ practice, map: () => toMap(), library })[a.dataset.v](); }; }); el.next.onclick = () => resume(ROLES[(ROLES.indexOf(role) + 1) % ROLES.length]);
+  addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (state === 'library') before === 'map' ? toMap() : practice(); else if (state === 'map') ui.back(); else state === 'card' ? closeCard() : unselect(); });
 }
 boot();
