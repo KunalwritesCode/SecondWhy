@@ -9,6 +9,9 @@ const $ = s => document.querySelector(s), show = (e, v) => { e.classList.toggle(
 const TITLE = { solid: 'That holds up.', shaky: 'Nearly. One gap to fix.', not: 'Not yet, and now you know why.' };
 const str = (x, n) => typeof x === 'string' ? x.trim().slice(0, n) : '', arr = (x, n) => (Array.isArray(x) ? x : []).map(s => str(s, 220)).filter(Boolean).slice(0, n);
 
+// Set text but never split a word like 500-token across two lines.
+export const setText = (node, text) => node.replaceChildren(...text.split(/(\S+-\S+)/).map(w => /\S-\S/.test(w) ? el('span', { className: 'nb', textContent: w }) : w));
+
 export function buildRoom({ say, sfx, close, thinking, nearer, finish }) {
   const root = $('#room'), box = $('#r-text'), send = $('#r-send'), mic = $('#r-mic'), voice = $('#r-voice'), stuck = $('#r-stuck'), err = $('#r-err'), card = $('#r-card'), ghost = $('#r-ghost');
   let plan, find, ids, at = 0, q, phase, first, follow, run, results = {}, ear = null, tts = null, hearing = false, aloud = false, hints = 0;
@@ -27,11 +30,11 @@ export function buildRoom({ say, sfx, close, thinking, nearer, finish }) {
   function open(which) { plan = store.plan(); find = finder(store.docs()); ids = which; at = 0; results = {}; show(root, true); ask(); }
   function shut() { run?.abort(); run = null; if (hearing) ear?.stop?.().catch(() => { }); tts?.stop?.(); thinking(false); show(root, false); show(card, false); }
   function ask() {
-    q = plan.questions.find(x => x.id === ids[at]); phase = 'first'; first = follow = ''; hints = 0; show(card, false); root.classList.remove('second', 'wait');
+    q = plan.questions.find(x => x.id === ids[at]); phase = 'first'; first = follow = ''; hints = 0; show(card, false); root.classList.remove('second', 'wait', 'judged');
     $('#r-n').textContent = ids.length > 1 ? `Question ${at + 1} of ${ids.length}` : 'One question'; put(q.q, q.quote ? `From ${FROM[q.from]}: “${q.quote}”` : '');
   }
   function put(text, sub) {
-    const h = $('#r-q'); h.textContent = text; $('#r-sub').textContent = sub; box.value = ''; err.textContent = ''; $('#r-hint').textContent = ''; stuck.hidden = false; stuck.textContent = 'I’m stuck'; send.textContent = 'Answer'; box.disabled = false;
+    const h = $('#r-q'); setText(h, text); $('#r-sub').textContent = sub; box.value = ''; err.textContent = ''; $('#r-hint').textContent = ''; stuck.hidden = false; stuck.textContent = 'I’m stuck'; send.textContent = 'Answer'; box.disabled = false;
     try { const d = JSON.parse(store.draft.get('answer') || 'null'); if (d && d.q === q.id + phase) box.value = d.t; } catch { } grow(); h.focus({ preventScroll: true }); read(text);
   }
   stuck.onclick = () => { const c = q.covers; $('#r-hint').textContent = 'Try this: ' + c[hints % c.length]; hints++; stuck.textContent = hints < c.length ? 'Another hint' : 'Start again from the first hint'; box.focus(); };
@@ -83,12 +86,12 @@ Judge both answers together. Return only JSON:
   }
   function selfCheck() { // without Claude, you mark yourself
     const boxes = q.covers.map(c => { const i = el('input', { type: 'checkbox' }); return [i, el('label', { className: 'tick' }, i, el('span', { textContent: c }))]; }), b = el('button', { type: 'button', className: 'pill dark', textContent: 'That’s everything', onclick: () => { const n = boxes.filter(([i]) => i.checked).length, v = n >= Math.ceil(q.covers.length * .75) ? 'solid' : n >= 2 ? 'shaky' : 'not'; record(v); b.remove(); boxes.forEach(([i]) => { i.disabled = true; }); openCard(v); } });
-    $('#r-v').textContent = 'Tick what you said'; $('#r-when').textContent = 'Be honest. Nobody else sees this.'; $('#r-foot').hidden = true; $('#r-body').replaceChildren(el('section', {}, ...boxes.map(x => x[1])), b); show(card, true); $('#r-v').focus({ preventScroll: true });
+    $('#r-v').textContent = 'Tick what you said'; $('#r-when').textContent = 'Be honest. Nobody else sees this.'; $('#r-foot').hidden = true; $('#r-body').replaceChildren(el('section', {}, ...boxes.map(x => x[1])), b); root.classList.add('judged'); show(card, true); $('#r-v').focus({ preventScroll: true });
   }
   function record(v) { mark(q, v); results[q.id] = v; store.touch(); if (q.topic) store.setRecall(q.topic, { solid: 2, shaky: 1, not: 0 }[v]); // colours its pearl on the map
      store.draft.set('answer', ''); if (v === 'solid') store.setDone('mine' + plan.at, q.id); sfx[v === 'solid' ? 'mend' : 'tick'](at); nearer(v === 'solid' ? 1 : v === 'shaky' ? .6 : .2, true); }
   function openCard(v) {
-    $('#r-v').textContent = TITLE[v]; const d = daysTo(q.due); $('#r-when').textContent = `This one comes back ${d === 1 ? 'tomorrow' : 'in ' + d + ' days'}.`; $('#r-foot').hidden = false; $('#r-next').textContent = at + 1 < ids.length ? 'Next question' : 'Finish'; card.dataset.v = v; card.scrollTop = 0; show(card, true); $('#r-v').focus({ preventScroll: true }); say(TITLE[v]);
+    $('#r-v').textContent = TITLE[v]; const d = daysTo(q.due); $('#r-when').textContent = `This one comes back ${d === 1 ? 'tomorrow' : 'in ' + d + ' days'}.`; $('#r-foot').hidden = false; $('#r-next').textContent = at + 1 < ids.length ? 'Next question' : 'Finish'; card.dataset.v = v; card.scrollTop = 0; root.classList.add('judged'); show(card, true); $('#r-v').focus({ preventScroll: true }); say(TITLE[v]);
   }
   $('#r-again').onclick = () => ask(); $('#r-next').onclick = () => { if (at + 1 < ids.length) { at++; ask(); } else { show(card, false); show(root, false); finish(results); } };
   return { open, shut, root, get size() { return ids?.length || 1; } };

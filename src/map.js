@@ -85,6 +85,6 @@ export class TopicMap {
   frame(box, rect, w, h, now) { const s = Math.min((rect.r - rect.l) / box.w, (rect.b - rect.t) / box.h); Object.assign(this.goal, { h: h / 2 / s, x: box.x - ((rect.l + rect.r) / 2 - w / 2) / s, y: box.y + ((rect.t + rect.b) / 2 - h / 2) / s }); if (now) Object.assign(this.view, this.goal); }
   boxAll() { return this.port ? { x: 0, y: -.08, w: 4.5, h: 8.7 } : { x: .08, y: 0, w: 8.75, h: 3.5 }; }
   boxGroup(id) { const h = this.home[GROUPS.findIndex(g => g.id === id)]; return this.port ? { x: h.x, y: h.y - .06, w: 1.75, h: 2.35 } : { x: h.x, y: h.y - .04, w: 2.6, h: 1.55 }; }
-  boxOf(ids) { let a = 9, b = -9, c = 9, d = -9; TOPICS.forEach((t, i) => { if (!ids.has(t.id)) return; const p = this.pos[i]; a = Math.min(a, p.x); b = Math.max(b, p.x); c = Math.min(c, p.y); d = Math.max(d, p.y); }); return { x: (a + b) / 2, y: (c + d) / 2 - .05, w: Math.max(1.8, b - a + (this.port ? 1.75 : 1.1)), h: Math.max(1.4, d - c + .55) }; }
+  boxOf(ids) { let a = 9, b = -9, c = 9, d = -9; TOPICS.forEach((t, i) => { if (!ids.has(t.id)) return; const q = this.spot[i], o = this.home[q.g], [rx, ry] = this.port ? [.66, .30] : [.62, .40], p = { x: o.x + q.x * rx, y: o.y + q.y * ry }; a = Math.min(a, p.x); b = Math.max(b, p.x); c = Math.min(c, p.y); d = Math.max(d, p.y); }); return { x: (a + b) / 2, y: (c + d) / 2 - .05, w: Math.max(1.8, b - a + (this.port ? 1.75 : 1.1)), h: Math.max(1.4, d - c + .55) }; }
 }
 export const indexOf = id => idx[id];

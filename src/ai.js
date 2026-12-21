@@ -6,9 +6,9 @@ const asked = Promise.resolve(window.claude?.use?.('sample')).then(s => (sample 
 export const ready = async () => { if (!sample) await wait(asked, 9000); return !!sample; };
 export const now = () => !!sample;
 
-const SAY = { not_granted: 'Claude isn’t allowed on this page, so I’ll carry on without it.', rate_limited: 'Claude is busy, or you’ve reached your limit for now. Your answer is safe. Try again in a few minutes.' };
+const SAY = { not_granted: 'Claude isn’t allowed on this page, so I’ll carry on without it.', rate_limited: 'Claude is busy, or you’ve reached your limit for now. Nothing you typed is lost. Try again in a few minutes.' };
 export async function askJson(prompt, { tier = 'default', signal } = {}) {
   if (!await ready()) throw Object.assign(new Error('Claude isn’t available here.'), { code: 'none' });
   try { return await sample.json(prompt, { modelTier: tier, signal, cache: false }); }
-  catch (e) { if (e?.code === 'not_granted') sample = null; throw Object.assign(new Error(SAY[e?.code] || 'No usable answer came back. Your words are safe. Try again.'), { code: e?.code || 'failed' }); }
+  catch (e) { if (e?.code === 'not_granted') sample = null; throw Object.assign(new Error(SAY[e?.code] || 'No usable answer came back. Nothing you typed is lost. Try again.'), { code: e?.code || 'failed' }); }
 }
