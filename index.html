@@ -27,6 +27,7 @@ button.pill:hover{background:#fff}
 .f.on{opacity:1;visibility:visible;transform:none;transition-delay:0s}
 #stage{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;user-select:none;-webkit-user-select:none}
 </style>
+<link rel="stylesheet" href="src/yours.css">
 </head>
 <body>
 <h1 class="sr">Second Why. Be ready for the second why.</h1>
@@ -45,9 +46,10 @@ header{position:fixed;inset:18px 18px auto;display:flex;justify-content:space-be
 header div{display:flex;gap:8px}header button{pointer-events:auto}
 #logo{font:400 23px/1 var(--serif);letter-spacing:-.01em}
 #skip,#nav{position:static}#skip:not(.on),#nav:not(.on){display:none}
+#sound{padding:0 13px}#sound svg{width:19px;height:19px}#sound[aria-pressed=false] .w,#sound[aria-pressed=true] .x{display:none}
 #nav{padding:0 5px;gap:0}#nav a{color:inherit;text-decoration:none;font-weight:600;padding:6px 15px;border-radius:99px;transition:background .4s}#nav a:hover{background:var(--mint)}#nav a[aria-current]{background:var(--pine);color:var(--white)}
 </style>
-<header><button class="pill" id="home" type="button"><span id="logo">Second Why</span></button><div><button class="pill f" id="skip" type="button" inert>Skip</button><nav class="pill f" id="nav" aria-label="Pages" inert><a href="#practice" data-v="practice" aria-current>Practice</a><a href="#map" data-v="map">Map</a><a href="#library" data-v="library">Library</a></nav><button class="pill" id="sound" type="button" aria-pressed="false">Sound off</button></div></header>
+<header><button class="pill" id="home" type="button"><span id="logo">Second Why</span></button><div><button class="pill f" id="skip" type="button" inert>Skip</button><nav class="pill f" id="nav" aria-label="Pages" inert><a href="#yours" data-v="yours">Yours</a><a href="#practice" data-v="practice" aria-current>Practice</a><a href="#map" data-v="map">Map</a><a href="#library" data-v="library">Library</a></nav><button class="pill" id="sound" type="button" aria-pressed="false" aria-label="Sound" title="Turn sound on"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7.500h3L10 4v12l-4-3.500H3z"/><path class="w" d="M13 7.500a3.500 3.500 0 0 1 0 5M15.300 5.200a7 7 0 0 1 0 9.600"/><path class="x" d="m13.500 8 4 4m0-4-4 4"/></svg></button></div></header>
 
 <style>
 #hold{left:50%;top:50%;width:92px;height:92px;margin:-46px;border-radius:50%;z-index:5;font-weight:600;transform:scale(.6);touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;background:rgba(252,252,252,.5);border:1px solid rgba(255,255,255,.95);box-shadow:0 10px 40px rgba(28,72,57,.16),inset 0 1px 0 #fff;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
@@ -147,8 +149,41 @@ body.plain #list{display:grid;gap:10px;max-width:760px;margin:96px auto 40px;pad
 #none{padding:40px 0;font-size:18px}
 @media(max-width:760px){.t.late,#map.picked .g.head{opacity:0!important;visibility:hidden}#topic{left:8px;right:8px;top:auto;bottom:8px;width:auto;height:55svh;padding:20px 20px 24px;transform:translateY(40px);z-index:9}#topic h2{font-size:31px}#t-close{top:10px;right:10px}.say p{font-size:23px}
 #lib{padding-top:92px}#rows li{grid-template-columns:minmax(0,1fr);gap:4px}.tp{grid-column:1}.g{padding:10px}.t{font-size:14px;padding:0 6px 6px}}
-@media(max-width:600px){body[data-view] #logo{font-size:0}body[data-view] #logo::before{content:"";display:block;width:18px;height:18px;background:var(--leaf);clip-path:polygon(50% 0,60% 40%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 40%)}body[data-view] #home{padding:0 13px}#nav a{padding:6px 11px}#sound{padding:0 13px}#dock button{padding:0 11px}}
+@media(max-width:600px){body[data-view] #logo{font-size:0}body[data-view] #logo::before{content:"";display:block;width:18px;height:18px;background:var(--leaf);clip-path:polygon(50% 0,60% 40%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 40%)}body[data-view] #home{padding:0 13px}#nav a{padding:6px 9px;font-size:15px}#pips{display:none}#dock button{padding:0 11px}}
 </style>
+<section class="f sheet" id="yours" inert aria-label="Your interview">
+  <div id="y-intro"><h2 tabindex="-1"><i>B</i>ring the job you want.</h2><p class="lead">Add your resume and one job post. You get the topics that matter, and six questions about your own work.</p></div>
+  <form id="y-form" novalidate>
+    <div class="two-up">
+      <div class="field" data-drop="resume"><label for="y-resume">Your resume</label><textarea id="y-resume" rows="11" placeholder="Paste it here, or drop a file"></textarea><label class="file pill">Choose a file<input type="file" accept=".pdf,.docx,.txt,.md" data-for="resume" class="sr"></label></div>
+      <div class="field" data-drop="job"><label for="y-job">The job post</label><textarea id="y-job" rows="11" placeholder="Paste the whole post"></textarea><label class="file pill">Choose a file<input type="file" accept=".pdf,.docx,.txt,.md" data-for="job" class="sr"></label></div>
+    </div>
+    <div class="field" data-drop="notes"><h3>Project notes, if you have them</h3><p class="sub">A README or design doc lets it ask about real decisions.</p><div id="y-notes"></div><div class="row left"><label class="file pill">Add files<input type="file" accept=".pdf,.docx,.txt,.md" multiple data-for="notes" class="sr"></label><button class="pill" id="y-addnote" type="button">Write a note</button></div></div>
+    <div class="field short"><label for="y-date">Interview date, if you know it</label><input id="y-date" type="date"></div>
+    <p id="y-err" role="alert"></p>
+    <div class="row left"><button class="pill dark" id="y-go" type="submit">Build my plan</button><button class="pill" id="y-cancel" type="button" hidden>Cancel</button><button class="link" id="y-sample" type="button">Try it with a made-up person</button></div>
+    <p id="y-wait" hidden><span></span>Reading closely. This can take a minute.</p>
+    <p class="fine">Files are read in your browser. When you press the button, the text goes to Claude on your own account. It’s saved privately for you, and you can delete it any time.</p>
+  </form>
+  <div id="y-plan" hidden>
+    <p id="p-when"></p><h2 id="p-title" tabindex="-1"></h2><p class="lead" id="p-sum"></p>
+    <div id="p-next"><h3></h3><p></p><div class="row left"></div></div>
+    <div id="p-groups"></div>
+    <h3 class="big">Your six questions</h3><ul id="p-qs"></ul>
+    <div class="row left"><button class="pill" id="p-path" type="button">Show my plan on the map</button><button class="pill" id="p-glass" type="button">Put them on the glass</button><button class="pill" id="p-edit" type="button">Change my details</button></div>
+    <button class="link" id="p-del" type="button">Delete my resume and plan</button>
+  </div>
+</section>
+
+<section class="f" id="room" inert aria-label="Interview room">
+  <div id="r-top"><p id="r-n"></p><h2 id="r-q" tabindex="-1"></h2><p id="r-sub"></p></div>
+  <div id="r-say"><p id="r-hint" aria-live="polite"></p><p id="r-err" role="alert"></p>
+    <label class="sr" for="r-text">Your answer</label><textarea id="r-text" rows="2" placeholder="Say it out loud, or type it"></textarea><p id="r-ghost" aria-hidden="true"></p>
+    <div class="bar"><button class="pill" id="r-mic" type="button" aria-pressed="false" hidden><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="7.200" y="2.500" width="5.600" height="9.500" rx="2.800"/><path d="M4.500 9.500a5.500 5.500 0 0 0 11 0M10 15v2.500"/></svg><span>Speak</span></button><button class="pill" id="r-voice" type="button" aria-pressed="false" aria-label="Read questions aloud" title="Read questions aloud" hidden><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7.500h3L10 4v12l-4-3.500H3zM13 7.500a3.500 3.500 0 0 1 0 5"/></svg></button><button class="link" id="r-stuck" type="button">I’m stuck</button><span></span><button class="link" id="r-leave" type="button">Leave</button><button class="pill dark" id="r-send" type="button">Answer</button></div>
+  </div>
+</section>
+<section class="f" id="r-card" role="dialog" aria-labelledby="r-v" inert><h2 id="r-v" tabindex="-1"></h2><p id="r-when"></p><div id="r-body"></div><div class="row left" id="r-foot"><button class="pill dark" id="r-next" type="button">Next question</button><button class="pill" id="r-again" type="button">Try this one again</button></div></section>
+
 <section class="f" id="lib" inert aria-labelledby="l-h"><h2 id="l-h" tabindex="-1"><i>F</i>ree, and worth your time.</h2><p id="l-sub"></p><div id="filters"></div><p id="l-count" aria-live="polite"></p><ul id="rows"></ul><p id="none" hidden>Nothing matches all of those. <button class="pill" type="button">Clear filters</button></p></section>
 <section id="list" aria-label="Interview questions as a list"></section>
 <p class="sr" id="live" aria-live="polite"></p>

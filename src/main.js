@@ -5,6 +5,9 @@ import { ROLES, TITLES, QUESTIONS } from './content.js';
 import * as store from './store.js';
 import { MapUi } from './mapui.js';
 import { buildLibrary } from './library.js';
+import { buildYours } from './yours.js';
+import { buildRoom } from './room.js';
+import { asRole } from './plan.js';
 import * as sfx from './sound.js';
 
 const $ = s => document.querySelector(s), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -12,7 +15,7 @@ const el = { load: $('#load'), hold: $('#hold'), ring: $('#hold circle'), hint: 
 const show = (e, v) => { e.classList.toggle('on', v); e.inert = !v; };
 const say = t => { el.live.textContent = t; };
 const T = s => calm ? Math.min(s, .25) : s;
-let S, P, state = 'load', holding = false, cur = null, breaking = null, hovered = null, drag = null, vel = 0, slow = 0, frames = 0, asked = 0, slot = 'A', early = null, role = ROLES[0], met = false, ui = null, lib = null, before = 'practice', frozen = false;
+let S, P, state = 'load', holding = false, cur = null, breaking = null, hovered = null, drag = null, vel = 0, slow = 0, frames = 0, asked = 0, slot = 'A', early = null, role = ROLES[0], met = false, ui = null, lib = null, yours = null, room = null, sheet = null, far = 0, before = 'practice', frozen = false;
 
 function plain() { // no WebGL, or the 3D failed to load: the questions still work
   document.body.classList.add('plain'); el.load.remove(); state = 'plain';
@@ -30,7 +33,10 @@ async function boot() {
   else { let last = performance.now(); requestAnimationFrame(function f(n) { if (frozen) { last = n; return requestAnimationFrame(f); } const dt = Math.min(.05, (n - last) / 1000), raw = n - last; last = n; tick(dt); S.render(); quality(raw); requestAnimationFrame(f); }); }
   ui = new MapUi({ S, calm, say, sfx, onPractice: practice });
   addEventListener('resize', () => ui.resize()); addEventListener('hashchange', route);
-  if (/^#(map|library|topic-)/.test(location.hash)) { el.load.classList.add('gone'); P.mist = .5; P.petals = 1; state = 'ready'; route(); } else open();
+  yours = buildYours({ say, topic: id => toMap(id), start: ids => toRoom(ids), showPath: ids => toMap(null, ids), onGlass: () => glass(), changed: roleButtons });
+  room = buildRoom({ say, sfx, close: () => toYours(), thinking, nearer, finish: endRoom });
+  store.connect(() => { roleButtons(); yours.draw(); progress(); });
+  if (/^#(map|library|yours|topic-)/.test(location.hash)) { el.load.classList.add('gone'); P.mist = .5; P.petals = 1; state = 'ready'; route(); } else open();
 }
 
 // Titles sit in two slots, so one can dissolve while the next sharpens out of the light.
@@ -105,7 +111,7 @@ function popIn(then) {
   gsap.delayedCall(T(1.4), () => { state = 'orbit'; show(el.hits, true); show(el.bar, true); show(el.nav, true); then?.(); });
 }
 function setRole(r) {
-  if (state !== 'orbit' || r === role) return; state = 'swap'; role = r; show(el.hits, false); [...el.roles.children].forEach(b => b.setAttribute('aria-pressed', b.dataset.id === r.id));
+  if (state !== 'orbit' || r.id === role.id) return; state = 'swap'; role = r; show(el.hits, false); [...el.roles.children].forEach(b => b.setAttribute('aria-pressed', b.dataset.id === r.id));
   S.tiles.forEach((t, i) => gsap.to(t, { pop: 0, duration: T(.6), delay: T(i * .04), ease: 'power2.in' }));
   gsap.delayedCall(T(.85), () => { dress(); sfx.tick(1); popIn(() => say(r.full + ' questions.')); });
 }
@@ -147,7 +153,7 @@ function closeCard() {
     .add(() => { t.done = true; store.setDone(role.id, t.data.id); progress(); release(); show(el.hits, true); if (S.tiles.every(o => o.done) && first) finale(); else { t.btn.focus({ preventScroll: true }); say(count() + ' of 6 cracked.'); } }, T(1.25));
 }
 const count = () => S.tiles.filter(t => t.done).length;
-function progress() { const n = count(); el.count.textContent = n ? `${n} of 6 cracked` : 'Pick a question'; [...el.pips.children].forEach((p, i) => p.classList.toggle('on', S.tiles[i].done)); }
+function progress() { if (!S?.tiles[0].btn) return; const n = count(); el.count.textContent = n ? `${n} of 6 cracked` : 'Pick a question'; [...el.pips.children].forEach((p, i) => p.classList.toggle('on', S.tiles[i].done)); }
 
 function finale() {
   state = 'end'; show(el.bar, false); show(el.hits, false);
@@ -157,7 +163,7 @@ function finale() {
     .to(P, { flare: .8, duration: T(.2) }, '<').to(P, { flare: 0, duration: T(1.2) }).to(P, { shake: 1, duration: T(1.5), ease: 'power2.inOut' }, '<-.2').to(P, { mist: .86, duration: T(1.8), ease: 'power2.inOut' }, '<')
     .add(() => { S.bg.word('A', TITLES.end[0], y1, sz); S.bg.word('B', TITLES.end[1], y2, sz); A.x = B.x = A.y = B.y = 0; gsap.to(A, { x: 1, duration: T(1.6), ease: 'power1.out' }); gsap.to(B, { x: 1, duration: T(1.6), delay: T(.35), ease: 'power1.out' }); }, '-=.9')
     .fromTo(P, { pump: 0 }, { pump: 1, duration: T(2.0), ease: 'none' }, '-=.4')
-    .add(() => { $('#end p').textContent = `${role.full} round done.`; const n = ROLES[(ROLES.indexOf(role) + 1) % ROLES.length]; el.next.textContent = `Try ${n.name}`; show(el.end, true); el.see.focus({ preventScroll: true }); say('Interview cracked. You opened all six ' + role.full + ' questions.'); }, '-=1.1');
+    .add(() => { $('#end p').textContent = `${role.full} round done.`; const n = following(); el.next.textContent = `Try ${n.name}`; show(el.end, true); el.see.focus({ preventScroll: true }); say('Interview cracked. You opened all six ' + role.full + ' questions.'); }, '-=1.1');
 }
 // After the handshake: let go, clear the mist and float the next six tiles in.
 function resume(r) {
@@ -165,59 +171,94 @@ function resume(r) {
   gsap.to(P, { shake: 0, ring: 1, pump: 0, duration: T(1.5), ease: 'power2.inOut' }); gsap.to(P, { mist: .06, duration: T(1.8), ease: 'power2.inOut' });
   gsap.delayedCall(T(1.1), () => { dress(); popIn(() => say(r.full + ' questions.')); });
 }
+const following = () => { const a = allRoles(); return a[(a.findIndex(r => r.id === role.id) + 1) % a.length]; };
 function restart() { store.clearRole(role.id); resume(role); }
 
 // --- moving between the hands, the map and the library. The address bar follows: #map, #library, #topic-rag
 const mark = v => { el.nav.querySelectorAll('a').forEach(a => a.toggleAttribute('aria-current', a.dataset.v === v)); document.body.dataset.view = v; };
 const setHash = h => { if (location.hash !== h) history.replaceState(null, '', h || location.pathname + location.search); };
 function route() {
-  const h = location.hash.slice(1); if (h === 'library') library(); else if (h === 'map') toMap(); else if (h.startsWith('topic-')) toMap(h.slice(6)); else if (h === 'practice') practice();
+  const h = location.hash.slice(1); if (h === 'library') library(); else if (h === 'yours') toYours(); else if (h === 'map') toMap(); else if (h.startsWith('topic-')) toMap(h.slice(6)); else if (h === 'practice') practice();
 }
-function hideHands() { [el.hold, el.hint, el.skip, el.hits, el.bar, el.ask, el.card, el.end].forEach(e => show(e, false)); hovered = drag = null; }
+function hideHands() { room?.shut(); [el.hold, el.hint, el.skip, el.hits, el.bar, el.ask, el.card, el.end].forEach(e => show(e, false)); hovered = drag = null; }
 const busy = () => ['snap', 'swap', 'crack', 'mend', 'fly', 'load'].includes(state);
-function enterMap(topic) {
+function enterMap(topic, set) {
   S.mode = 'map'; state = 'map'; show(el.nav, true); mark('map'); el.skip.classList.remove('on'); [S.bg.f.sA.value, S.bg.f.sB.value].forEach(v => { v.x = 0; });
-  gsap.to(P, { mist: .30, duration: T(1) }); ui.enter(topic); say('Topic map. Eight groups, from maths to roles.');
+  gsap.to(P, { mist: .30, duration: T(1) }); ui.enter(topic); if (set) ui.showSet(set, 'Your plan on the map'); else say('Topic map. Eight groups, from maths to roles.');
 }
-function toMap(topic) {
-  if (state === 'map') { if (!frozen) return ui.go(topic); }
-  if (busy()) return; closeLibrary(); early?.kill();
-  if (S.mode === 'map') { state = 'map'; mark('map'); ui.show(true); return ui.go(topic); }
+function toMap(topic, set) {
+  if (state === 'map' && !frozen) return ui.go(topic);
+  if (busy()) return; closeSheet(); early?.kill();
+  if (S.mode === 'map') { state = 'map'; mark('map'); ui.show(true); return set ? ui.showSet(set, 'Your plan on the map') : ui.go(topic); }
   hideHands(); if (state === 'focus' || state === 'card') { breaking?.kill(); S.tiles.forEach(t => { if (t.u.uT.value > 0) { t.reset(); } t.dim = t.focus = 0; }); cur = null; }
   document.body.classList.remove('night'); P.dark = 0; mark('map'); setHash(topic ? '#topic-' + topic : '#map');
-  if (!met || calm) { gsap.killTweensOf(P); Object.assign(P, { petals: 1, white: 0, fly: 0 }); return enterMap(topic); }
+  if (!met || calm || far) { far = 0; gsap.killTweensOf(P); Object.assign(P, { petals: 1, white: 0, fly: 0 }); return enterMap(topic, set); }
   // fly between the fingertips, through the light, and out over the map
   state = 'fly'; sfx.hit(); [S.bg.f.sA.value, S.bg.f.sB.value].forEach(v => gsap.to(v, { y: 1, duration: .4 }));
   gsap.timeline().to(P, { shake: 0, duration: P.shake > 0 ? .8 : .01, ease: 'power2.inOut' }).to(P, { back: 0, ring: 2.1, duration: 1.7, ease: 'power2.in' }).to(P, { fly: 1, duration: 1.9, ease: 'power3.in' }, '<.1')
     .to(P, { flare: 1.2, duration: 1.0, ease: 'power2.in' }, '<.8').to(P, { white: 1, duration: .75, ease: 'power2.in' }, '-=.75')
-    .add(() => { P.flare = 0; P.fly = 0; P.ring = 1; S.tiles.forEach(t => { t.pop = 0; }); enterMap(topic); gsap.to(P, { white: 0, duration: 1.5, ease: 'power2.out' }); });
+    .add(() => { P.flare = 0; P.fly = 0; P.ring = 1; S.tiles.forEach(t => { t.pop = 0; }); enterMap(topic, set); gsap.to(P, { white: 0, duration: 1.5, ease: 'power2.out' }); });
 }
 function practice() {
-  if (busy()) return; closeLibrary(); if (S.mode !== 'map' && (state === 'orbit' || !met && ['intro', 'arrive', 'gap', 'hold'].includes(state))) { mark('practice'); return setHash(''); }
-  state = 'swap'; mark('practice'); setHash(''); ui.show(false);
+  if (busy()) return; closeSheet(); if (S.mode !== 'map' && (state === 'orbit' || !met && ['intro', 'arrive', 'gap', 'hold'].includes(state))) { mark('practice'); return setHash(''); }
+  state = 'swap'; far = 0; mark('practice'); setHash(''); ui.show(false); hideHands();
   gsap.timeline().to(P, { white: 1, duration: T(.6), ease: 'power2.in' }).add(() => {
     S.mode = 'hands'; gsap.killTweensOf(P); Object.assign(P, { fly: 0, back: 0, ring: 1, shake: 0, flare: 0, dark: 0, white: 1 });
     if (met) { Object.assign(P, { mist: .06, intro: 1, hold: 1, shut: 1, touch: 1 }); S.tiles.forEach(t => { t.pop = 0; }); dress(); popIn(); gsap.to(P, { white: 0, duration: T(1.4) }); }
     else { Object.assign(P, { mist: 1, intro: 0, hold: 0, shut: 0, touch: 0, white: 0 }); show(el.nav, false); open(); }
   });
 }
-function library() {
-  if (busy() || frozen) return; lib ||= buildLibrary({ topic: id => toMap(id) }); early?.kill();
-  if (S.mode === 'map') { before = 'map'; ui.show(false); } else { before = 'practice'; hideHands(); if (state === 'focus' || state === 'card') { breaking?.kill(); S.tiles.forEach(t => { if (t.u.uT.value > 0) t.reset(); t.dim = t.focus = 0; }); cur = null; } }
-  state = 'library'; mark('library'); show(el.nav, true); setHash('#library'); show(lib, true); document.body.classList.remove('night'); S.bg.f.sA.value.x = S.bg.f.sB.value.x = 0; P.dark = 0; P.mist = .30; S.map.group.visible = S.root.visible = S.petals.visible = false; S.tiles.forEach(t => { t.group.visible = false; }); S.render(); frozen = true; lib.scrollTop = 0; lib.querySelector('h2').focus({ preventScroll: true });
+// The library and "Yours" are sheets over a still picture of the valley.
+function openSheet(node, name) {
+  if (busy() || (sheet === node && frozen)) return; early?.kill(); if (frozen) show(sheet, false);
+  else if (S.mode === 'map') { before = 'map'; ui.show(false); } else { if (state === 'room') far = 1; before = 'practice'; hideHands(); if (state === 'focus' || state === 'card') { breaking?.kill(); S.tiles.forEach(t => { if (t.u.uT.value > 0) t.reset(); t.dim = t.focus = 0; }); cur = null; } }
+  sheet = node; state = 'sheet'; mark(name); show(el.nav, true); show(el.skip, false); setHash('#' + name); show(node, true); document.body.classList.remove('night');
+  if (!frozen) { S.bg.f.sA.value.x = S.bg.f.sB.value.x = 0; gsap.killTweensOf(P); Object.assign(P, { dark: 0, mist: .30, white: 0, flare: 0, petals: 1 }); S.map.group.visible = S.root.visible = S.petals.visible = false; S.bg.u.uMist.value = .3; S.bg.u.uDark.value = 0; S.bg.f.uWhite.value = 0; S.tiles.forEach(t => { t.group.visible = false; }); S.glow.visible = S.flies.visible = false; S.render(); frozen = true; }
+  node.scrollTop = 0; const h = [...node.querySelectorAll('h2')].find(x => x.offsetParent); h?.focus({ preventScroll: true });
 }
-function closeLibrary() { if (!frozen) return; frozen = false; show(lib, false); state = before === 'map' ? 'map' : 'orbit-back'; }
+function closeSheet() { if (!frozen) return; frozen = false; show(sheet, false); sheet = null; state = before === 'map' ? 'map' : 'orbit-back'; }
+const library = () => openSheet(lib ||= buildLibrary({ topic: id => toMap(id) }), 'library');
+function toYours() { yours.draw(); openSheet(yours.root, 'yours'); }
+
+// --- the interview room: the same two hands, apart, with the gap closing as you answer
+let step = 0, reachTo = .1;
+function toRoom(ids) {
+  if (busy()) return; closeSheet(); state = 'swap'; ui.show(false); hideHands(); mark('yours'); setHash('#yours'); step = .8 / ids.length; reachTo = .1;
+  gsap.timeline().to(P, { white: 1, duration: T(.5), ease: 'power2.in' }).add(() => {
+    S.mode = 'hands'; far = 1; gsap.killTweensOf(P); S.bg.f.sA.value.x = S.bg.f.sB.value.x = 0; S.tiles.forEach(t => { t.pop = 0; });
+    Object.assign(P, { mist: .10, intro: calm ? 1 : .55, hold: .1, shut: 0, touch: 0, shake: 0, back: 0, fly: 0, dark: 0, flare: 0, ring: 1, burst: 0, dawn: 0, petals: 1, white: 1 });
+    gsap.to(P, { white: 0, duration: T(1.2) }); gsap.to(P, { intro: 1, duration: T(1.8), ease: 'power3.out' }); state = 'room'; room.open(ids);
+  });
+}
+function thinking(on) { gsap.killTweensOf(P, 'flare'); if (on && !calm) gsap.fromTo(P, { flare: .05 }, { flare: .34, duration: 1.1, ease: 'sine.inOut', yoyo: true, repeat: -1 }); else gsap.to(P, { flare: 0, duration: .4 }); }
+function nearer(k, settle) { gsap.to(P, { hold: Math.min(.96, reachTo + step * k), duration: T(1.4), ease: 'power2.inOut' }); if (settle) reachTo = Math.min(.96, reachTo + step * k); }
+function endRoom(results) { // the hands meet, then back to the plan
+  state = 'snap'; const v = Object.values(results), solid = v.filter(x => x === 'solid').length;
+  gsap.timeline().to(P, { hold: 1, shut: 1, duration: T(.7), ease: 'power3.in' }).to(P, { touch: 1, duration: T(.3) }, '<.2').add(() => sfx.hit()).to(P, { flare: 1, duration: T(.25) }).to(P, { flare: 0, duration: T(1.1) }).to(P, { burst: 1, duration: T(2.2), ease: 'power3.out' }, '<')
+    .add(() => { state = 'orbit-back'; toYours(); say(`${solid} of ${v.length} solid.`); }, T(2.6));
+}
+
+// --- your own six questions on the glass
+const mine = () => { const p = store.plan(); return p ? asRole(p) : null; };
+const allRoles = () => { const m = mine(); return m ? [...ROLES, m] : ROLES; };
+function roleButtons() {
+  el.roles.replaceChildren(...[...ROLES, mine() || { id: 'add', name: 'Yours', full: 'Add your resume and a job post' }].map(r => { const b = document.createElement('button'); b.type = 'button'; b.textContent = r.name; b.dataset.id = r.id; b.title = r.full; b.setAttribute('aria-pressed', r.id === role.id); b.onclick = () => r.tiles ? setRole(r) : toYours(); return b; }));
+  if (role.id.startsWith('mine') && role.id !== mine()?.id) { role = ROLES[0]; if (S?.tiles[0].btn) dress(); }
+}
+function glass() { // from the plan straight to the tiles
+  const m = mine(); if (!m) return; role = m; if (met) return practice(); met = true; Object.assign(P, { intro: 1 }); practice();
+}
 
 function buildUi() {
   el.pips.replaceChildren(...role.tiles.map(() => document.createElement('i')));
-  el.roles.replaceChildren(...ROLES.map(r => { const b = document.createElement('button'); b.type = 'button'; b.textContent = r.name; b.dataset.id = r.id; b.title = r.full; b.setAttribute('aria-pressed', r === role); b.onclick = () => setRole(r); return b; }));
+  roleButtons();
   $('#list').replaceChildren(...ROLES.flatMap(r => r.tiles).map(d => { const x = document.createElement('details'), s = document.createElement('summary'), ul = document.createElement('ul'), w = document.createElement('p'), l = document.createElement('p'), a = document.createElement('a'); s.textContent = d.q; ul.append(...d.covers.map(c => Object.assign(document.createElement('li'), { textContent: c }))); w.textContent = 'The second why: ' + d.why; a.href = d.src.url; a.textContent = d.src.name; l.append(a, ' (' + d.src.note + ')'); x.append(s, ul, w, l); return x; }));
   addEventListener('pointermove', e => { if (!S || calm) return; S.mouse.set(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2, 0); });
   // hold: anywhere on the stage, or the button by keyboard
   const st = $('#stage'); for (const t of [st, el.hold]) { t.addEventListener('pointerdown', e => { if (e.button) return; if (state === 'gap' || state === 'hold') { e.preventDefault(); try { t.setPointerCapture(e.pointerId); } catch { } press(true); } }); for (const k of ['pointerup', 'pointercancel', 'lostpointercapture']) t.addEventListener(k, () => press(false)); t.addEventListener('contextmenu', e => e.preventDefault()); }
   el.hold.addEventListener('keydown', e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); if (!e.repeat) press(true); } }); el.hold.addEventListener('keyup', () => press(false)); el.hold.addEventListener('blur', () => press(false));
   el.skip.onclick = () => { if (state === 'intro') arrive(); else if (state === 'gap' || state === 'hold') contact(); };
-  el.sound.onclick = () => { const v = sfx.toggle(); el.sound.setAttribute('aria-pressed', v); el.sound.textContent = v ? 'Sound on' : 'Sound off'; };
+  el.sound.onclick = () => { const v = sfx.toggle(); el.sound.setAttribute('aria-pressed', v); el.sound.title = v ? 'Turn sound off' : 'Turn sound on'; };
   // drag to turn the ring
   const ang = e => Math.atan2(innerHeight / 2 - e.clientY, e.clientX - innerWidth / 2);
   addEventListener('pointerdown', e => { if (state === 'orbit' && !e.button) drag = { a: ang(e), x: e.clientX, y: e.clientY, far: 0, t: performance.now() }; });
@@ -228,7 +269,7 @@ function buildUi() {
       b.onpointerenter = e => { if (e.pointerType === 'mouse') hovered = t; }; b.onpointerleave = () => { if (hovered === t) hovered = null; }; b.onfocus = () => { if (b.matches(':focus-visible')) hovered = t; }; b.onblur = () => { if (hovered === t) hovered = null; };
       b.onclick = e => { if (moved) { moved = false; return; } if (state === 'orbit') select(t); else if (state === 'focus' && cur === t) e.detail ? crackIt(e.clientX, e.clientY) : crackIt(); }; el.hits.append(b); }); });
   el.crack.onclick = () => crackIt(); el.back.onclick = unselect; $('#c-close').onclick = closeCard; el.again.onclick = restart; el.see.onclick = () => toMap(); $('#home').onclick = () => { if (state !== 'load') practice(); };
-  el.nav.querySelectorAll('a').forEach(a => { a.onclick = e => { e.preventDefault(); ({ practice, map: () => toMap(), library })[a.dataset.v](); }; }); el.next.onclick = () => resume(ROLES[(ROLES.indexOf(role) + 1) % ROLES.length]);
-  addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (state === 'library') before === 'map' ? toMap() : practice(); else if (state === 'map') ui.back(); else state === 'card' ? closeCard() : unselect(); });
+  el.nav.querySelectorAll('a').forEach(a => { a.onclick = e => { e.preventDefault(); ({ practice, map: () => toMap(), library, yours: toYours })[a.dataset.v](); }; }); el.next.onclick = () => resume(following());
+  addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (state === 'sheet') before === 'map' ? toMap() : practice(); else if (state === 'room') $('#r-leave').click(); else if (state === 'map') ui.back(); else state === 'card' ? closeCard() : unselect(); });
 }
 boot();

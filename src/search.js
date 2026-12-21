@@ -37,3 +37,6 @@ export const ALIASES = {
 };
 let topics;
 export const findTopics = (text, k = 5) => (topics ||= new Index(topicDocs('full'))).search(text, k);
+// True when a line uses one of the topic's own words, not just a word from its description.
+const VAGUE = new Set(terms('call calls ai ml model models system systems tool tools test tests set data sample design engineer team work product build built language search answer question context release quality tests docker python deploy production customer client decisions present problem solving scale')), own = {};
+export const names = (id, hits) => { own[id] ||= new Set(terms(TOPICS.find(t => t.id === id).name + ' ' + ALIASES[id]).filter(t => !VAGUE.has(t))); const full = terms(TOPICS.find(t => t.id === id).name).every(t => hits.includes(t)); return hits.filter(h => own[id].has(h)).length + (full ? 3 : 0); };

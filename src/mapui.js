@@ -32,8 +32,12 @@ export class MapUi {
     history.replaceState(null, '', this.topic ? '#topic-' + this.topic : '#map'); if (topic) { this.fill(byId[topic]); this.sfx.tick(2); } show(this.panel, !!topic); this.refresh(); this.frame();
     if (topic) $('#t-name').focus({ preventScroll: true }); else this.say(this.group ? group(this.group).name + '. ' + group(this.group).say : 'Whole map');
   }
+  // Light a set of topics, such as the ones in your plan.
+  showSet(ids, title) {
+    this.topic = null; this.group = null; this.path = 'set'; this.title = title; this.near = new Set(ids); this.up = {}; this.settle = 1.6; this.map.focus = null; this.map.sel = null; this.map.light(null, new Set(ids)); show(this.panel, false); history.replaceState(null, '', '#map'); this.refresh(); this.frame(); this.say(title);
+  }
   showPath(id) {
-    this.path = id; if (id) { const role = byId[id].g === 'roles', set = pathTo(id, role ? 1 : 9); this.near = pathTo(id, role ? 1 : 2); this.up = {}; this.settle = 1.6; this.map.focus = null; this.map.light(id, set); this.say(set.size - 1 + (set.size === 2 ? ' topic leads to ' : ' topics lead to ') + byId[id].name); } else { this.map.focus = this.group; this.map.light(this.topic); }
+    this.path = id; if (id) { const role = byId[id].g === 'roles', set = pathTo(id, role ? 1 : 9); this.near = pathTo(id, role ? 1 : 2); this.up = {}; this.settle = 1.6; this.map.focus = null; this.map.light(id, set); this.say(set.size - 1 + (set.size === 2 ? ' topic leads to ' : ' topics lead to ') + byId[id].name); } else { if (this.path === null) this.title = ''; this.map.focus = this.group; this.map.light(this.topic); }
     if (innerWidth <= 760) show(this.panel, !id); this.refresh(); this.frame();
   }
   frame(now) { // leave room for the header, the bar and the panel
@@ -43,8 +47,8 @@ export class MapUi {
   }
   refresh() {
     const ready = TOPICS.filter(t => t.g !== 'roles'), n = ready.filter(t => store.recall(t.id) === 2).length, i = GROUPS.findIndex(g => g.id === this.group);
-    this.dock.classList.toggle('in', !!this.group); $('#d-text').textContent = this.path ? 'What leads to ' + byId[this.path].name : this.group ? group(this.group).name : n ? `${n} of ${ready.length} you can explain` : 'Pick a group';
-    $('#t-path').textContent = this.path ? 'Back to the group' : 'Show what leads here'; $('#whole').textContent = this.path ? 'Back' : 'Whole map'; this.dock.classList.toggle('path', !!this.path); this.box.classList.toggle('picked', !!this.topic); this.dock.classList.toggle('side', !!this.topic); if (this.box.classList.contains('on')) show(this.dock, !(innerWidth <= 760 && this.topic && !this.path)); $('#prev').disabled = $('#nextg').disabled = i < 0;
+    this.dock.classList.toggle('in', !!this.group); $('#d-text').textContent = this.path === 'set' ? this.title : this.path ? 'What leads to ' + byId[this.path].name : this.group ? group(this.group).name : n ? `${n} of ${ready.length} you can explain` : 'Pick a group';
+    $('#t-path').textContent = this.path ? 'Back to the group' : 'Show what leads here'; $('#whole').textContent = this.path === 'set' ? 'Whole map' : this.path ? 'Back' : 'Whole map'; this.dock.classList.toggle('path', !!this.path); this.box.classList.toggle('picked', !!this.topic); this.dock.classList.toggle('side', !!this.topic); if (this.box.classList.contains('on')) show(this.dock, !(innerWidth <= 760 && this.topic && !this.path)); $('#prev').disabled = $('#nextg').disabled = i < 0;
     this.groupBtns.forEach((b, k) => { b.disabled = !!this.group || !!this.path; b.classList.toggle('head', this.group === GROUPS[k].id && !this.path); b.classList.toggle('off', !!this.path || (!!this.group && this.group !== GROUPS[k].id)); });
     this.topicBtns.forEach((b, k) => { const t = TOPICS[k], v = this.path ? this.near.has(t.id) : this.group ? this.group === t.g : t.g === 'roles'; b.classList.toggle('on', v); b.classList.toggle('late', !this.group && !this.path); b.classList.toggle('sel', t.id === (this.path || this.topic)); b.disabled = !v; b.setAttribute('aria-label', t.name + ', ' + STATES[store.recall(t.id)].toLowerCase()); });
   }
