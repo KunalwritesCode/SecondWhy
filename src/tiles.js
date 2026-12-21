@@ -134,5 +134,9 @@ export class Tile {
     this.#tex('uMap', c);
   }
   crack(ix, iy) { this.u.uHit.value.set(ix, iy); this.setGeometry(shatter(ix, iy, this.i * 77 + 5), ix, iy, this.i * 13 + 3); }
+  setData(data) { this.reset(); this.data = data; }
+  mended() { // already answered on an earlier visit
+    this.crack((this.i % 3 - 1) * .14, (this.i % 2 - .5) * .12); this.u.uReach.value = 2; this.u.uDone.value = this.u.uGold.value = 1; this.done = true;
+  }
   reset() { this.done = this.big = false; this.u.uDone.value = this.u.uGold.value = this.u.uReach.value = this.u.uT.value = 0; this.setGeometry(whole(), 0, 0, 1); }
 }

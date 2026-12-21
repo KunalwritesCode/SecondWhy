@@ -4,7 +4,7 @@ import { loadHands, POSES, SIZE } from './hands.js';
 import { Backdrop } from './backdrop.js';
 import { petals, fireflies, glow } from './air.js';
 import { Tile, TW, TH } from './tiles.js';
-import { TILES } from './content.js';
+import { ROLES } from './content.js';
 
 const FOV = 26, V3 = (x, y, z) => new THREE.Vector3(x, y, z), lerp = THREE.MathUtils.lerp, clamp = THREE.MathUtils.clamp;
 
@@ -26,7 +26,7 @@ export class Stage {
     this.sky = new THREE.HemisphereLight('#F1FFF7', '#7FA58F', .9); this.spark = new THREE.PointLight('#EFFFE6', 0, 4, 1.6); this.spark.position.set(0, .02, .32); this.scene.add(this.sun, this.rim, this.sky, this.spark);
     this.petals = petals(this.shared); this.flies = fireflies(this.shared); this.glow = glow(); this.scene.add(this.petals, this.flies, this.glow);
     this.mouse = V3(0, 0, 0); this.look = V3(0, 0, 0); this.t = 0; this.dpr = Math.min(devicePixelRatio || 1, 2);
-    this.tiles = TILES.map((d, i) => { const t = new Tile(d, i); t.pop = 0; t.hover = 0; t.dim = 0; t.focus = 0; t.group.visible = false; this.scene.add(t.group); return t; });
+    this.tiles = ROLES[0].tiles.map((d, i) => { const t = new Tile(d, i); t.pop = 0; t.hover = 0; t.dim = 0; t.focus = 0; t.group.visible = false; this.scene.add(t.group); return t; });
   }
   async load(url, onProgress) { const h = await loadHands(url, this.shared, onProgress); Object.assign(this, h); this.root.add(h.human.group, h.ai.group); this.resize(); }
   resize() {
@@ -40,8 +40,8 @@ export class Stage {
   setQuality(d) { this.dpr = d; this.r.setPixelRatio(d); this.r.setSize(this.w, this.h, false); this.bg.resize(this.w, this.h, d); this.r.transmissionResolutionScale = d < 1.2 ? .5 : .7; }
   ringSpot(i) { // where tile i sits around the hands
     const a = i / 6 * Math.PI * 2 + this.P.spin + Math.PI / 6, k = this.P.ring, H = this.halfH, W = H * this.asp;
-    const rx = (this.port ? (W * (1 - .7 / this.dist) - TW * .47 - .03) / .87 : Math.min(W * (1 - .7 / this.dist) - TW * .56, 1.62)) * k, ry = (this.port ? H * .66 : H - TH * .5 - .27) * k;
-    return V3(Math.cos(a) * rx, Math.sin(a) * ry + .035, .62 + .16 * Math.sin(a * 2 + 1) + Math.sin(this.t * .7 + i * 1.7) * .025);
+    const rx = (this.port ? (W * (1 - .7 / this.dist) - TW * .47 - .03) / .87 : Math.min(W * (1 - .7 / this.dist) - TW * .56, 1.62)) * k, ry = (this.port ? H * .66 : H - TH * .5 - .30) * k;
+    return V3(Math.cos(a) * rx, Math.sin(a) * ry + (this.port ? .035 : .06), .62 + .16 * Math.sin(a * 2 + 1) + Math.sin(this.t * .7 + i * 1.7) * .025);
   }
   focusSpot() { const s = this.port ? 1.75 : 1.4; return { p: V3(0, this.port ? .22 : .10, 1.15), s: Math.min(s, this.halfH * this.asp * (1 - 1.15 / this.dist) * 2 * .92 / TW) }; }
   update(dt) {

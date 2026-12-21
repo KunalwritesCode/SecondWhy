@@ -65,13 +65,14 @@ header div{display:flex;gap:8px}header button{pointer-events:auto}
 <style>
 #hits{position:fixed;inset:0;pointer-events:none;visibility:hidden}#hits.on{visibility:visible}
 #hits button{position:absolute;left:0;top:0;border-radius:22px;pointer-events:auto;touch-action:none}#hits button:disabled{pointer-events:none}
-#bar{gap:14px;pointer-events:none}
+#bar{display:flex;align-items:center;gap:6px 16px;padding:6px 20px 6px 6px;border-radius:99px;background:rgba(252,252,252,.78);border:1px solid #fff;box-shadow:0 10px 40px rgba(28,72,57,.14);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);white-space:nowrap}
+#roles{display:flex;gap:2px}#roles button{min-height:44px;padding:0 18px;border-radius:99px;font-weight:600;transition:background .4s,color .4s}#roles button:hover{background:var(--mint)}#roles [aria-pressed=true],#roles [aria-pressed=true]:hover{background:var(--pine);color:var(--white)}
 #pips{display:flex;gap:5px}#pips i{width:13px;height:13px;background:#a9c4b6;clip-path:polygon(50% 0,60% 40%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 40%);transition:background .6s}#pips i.on{background:#C8932B}
 #ask{display:grid;justify-items:center;gap:14px;width:max-content;max-width:94vw;padding:18px 26px 20px;border-radius:30px;background:rgba(252,252,252,.82);border:1px solid #fff;box-shadow:0 14px 50px rgba(28,72,57,.16);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
 #ask p{margin:0;font:400 clamp(24px,2.3vw,30px)/1.05 var(--serif);text-align:center;text-wrap:balance}#ask div{display:flex;gap:8px}
 </style>
 <div id="hits" inert role="group" aria-label="Interview questions"></div>
-<div class="f pill" id="bar" inert><span id="count">Pick a question</span><span id="pips" aria-hidden="true"></span></div>
+<div class="f" id="bar" inert><div id="roles" role="group" aria-label="Role"></div><span id="count">Pick a question</span><span id="pips" aria-hidden="true"></span></div>
 <div class="f" id="ask" inert><p>Say your answer out loud. Then touch the glass.</p><div><button class="pill dark" id="crack" type="button">Crack it open</button><button class="pill" id="back" type="button">Back</button></div></div>
 
 <style>
@@ -84,11 +85,11 @@ header div{display:flex;gap:8px}header button{pointer-events:auto}
 #c-list li::before{content:"";position:absolute;left:0;top:12px;width:14px;height:14px;background:var(--leaf);clip-path:polygon(50% 0,60% 40%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 40%)}
 #why{background:var(--pine);color:var(--mint);border-radius:20px;padding:18px 22px 20px;margin-bottom:22px}#why h3{color:var(--gold)}#why p{margin:0;font:400 clamp(23px,2.7vw,30px)/1.08 var(--serif);text-wrap:balance}
 #foot{display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between}#foot p{margin:0;line-height:1.4;flex:1 1 230px}#foot a{color:inherit;font-weight:600;text-underline-offset:3px}#c-note{display:block;font-size:14px;color:#4a6b5e}
-#end{display:grid;justify-items:center;gap:14px;width:min(90vw,620px);text-align:center}#end p{margin:0;line-height:1.4}
+#end{display:grid;justify-items:center;gap:14px;width:min(90vw,620px);text-align:center}#end p{margin:0;line-height:1.4}.row{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
 #list{display:none}
 body.plain{overflow:auto;height:auto;background:var(--mint)}body.plain #stage,body.plain #sound,body.plain #hits,body.plain .f{display:none}
 body.plain #list{display:grid;gap:10px;max-width:760px;margin:96px auto 40px;padding:0 16px}#list details{background:#fff;border-radius:20px;padding:16px 20px}#list summary{font:400 25px/1.15 var(--serif);cursor:pointer}#list a{color:inherit}
-@media(max-width:600px){header{inset:12px 12px auto}.pill{padding:0 16px}#hint,#bar,#ask,#end{bottom:20px}#hold{width:76px;height:76px;margin:-38px}#c-close{width:100%;justify-content:center}}
+@media(max-width:600px){header{inset:12px 12px auto}.pill{padding:0 16px}#hint,#bar,#ask,#end{bottom:20px}#hold{width:76px;height:76px;margin:-38px}#bar{padding-right:16px;gap:6px 10px}#roles button{padding:0 14px}#count{display:none}#c-close{width:100%;justify-content:center}}
 @media(max-height:560px){#hold{width:66px;height:66px;margin:-33px;font-size:14px}#hint{display:none}#ask{padding:10px 18px;gap:8px;bottom:10px}#ask p{font-size:20px}#end p{display:none}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
@@ -98,7 +99,7 @@ body.plain #list{display:grid;gap:10px;max-width:760px;margin:96px auto 40px;pad
   <div id="why"><h3>The second why</h3><p id="c-why"></p></div>
   <div id="foot"><p><a id="c-src" target="_blank" rel="noopener"></a><span id="c-note"></span></p><button class="pill dark" id="c-close" type="button">Put it back together</button></div>
 </section>
-<div class="f" id="end" inert><p>That was a sample round. The real one will use your resume and the job you want.</p><button class="pill dark" id="again" type="button">Do it again</button></div>
+<div class="f" id="end" inert><p></p><div class="row"><button class="pill dark" id="next" type="button">Try the next role</button><button class="pill" id="again" type="button">Do this one again</button></div></div>
 <section id="list" aria-label="Interview questions as a list"></section>
 <p class="sr" id="live" aria-live="polite"></p>
 <noscript><p style="position:relative;z-index:30;padding:20px">This scene needs JavaScript.</p></noscript>

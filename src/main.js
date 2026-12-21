@@ -1,15 +1,16 @@
 // Interaction: hold to close the gap, pick a tile, answer it, crack it, mend it.
 import { gsap } from '../vendor/libs.js';
 import { Stage } from './stage.js';
-import { TILES, TITLES, QUESTIONS } from './content.js';
+import { ROLES, TITLES, QUESTIONS } from './content.js';
+import * as store from './store.js';
 import * as sfx from './sound.js';
 
 const $ = s => document.querySelector(s), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const el = { load: $('#load'), hold: $('#hold'), ring: $('#hold circle'), hint: $('#hint'), skip: $('#skip'), sound: $('#sound'), hits: $('#hits'), bar: $('#bar'), pips: $('#pips'), count: $('#count'), ask: $('#ask'), crack: $('#crack'), back: $('#back'), card: $('#card'), end: $('#end'), again: $('#again'), live: $('#live') };
+const el = { load: $('#load'), hold: $('#hold'), ring: $('#hold circle'), hint: $('#hint'), skip: $('#skip'), sound: $('#sound'), hits: $('#hits'), bar: $('#bar'), pips: $('#pips'), count: $('#count'), ask: $('#ask'), crack: $('#crack'), roles: $('#roles'), next: $('#next'), back: $('#back'), card: $('#card'), end: $('#end'), again: $('#again'), live: $('#live') };
 const show = (e, v) => { e.classList.toggle('on', v); e.inert = !v; };
 const say = t => { el.live.textContent = t; };
 const T = s => calm ? Math.min(s, .25) : s;
-let S, P, state = 'load', holding = false, cur = null, breaking = null, hovered = null, drag = null, vel = 0, slow = 0, frames = 0, asked = 0, slot = 'A', early = null;
+let S, P, state = 'load', holding = false, cur = null, breaking = null, hovered = null, drag = null, vel = 0, slow = 0, frames = 0, asked = 0, slot = 'A', early = null, role = ROLES[0];
 
 function plain() { // no WebGL, or the 3D failed to load: the questions still work
   document.body.classList.add('plain'); el.load.remove(); state = 'plain';
@@ -23,7 +24,7 @@ async function boot() {
     await S.load('assets/hand.txt', p => el.load.style.setProperty('--p', p));
   } catch (e) { console.error(e); return plain(); }
   S.update(0); S.render(); addEventListener('resize', () => S.resize());
-  if (location.hash === '#debug') { gsap.ticker.remove(gsap.updateRoot); let t = 0; window.SW = { S, P, get state() { return state; }, step(sec) { for (let k = 0; k < sec * 30; k++) { t += 1 / 30; gsap.updateRoot(t); tick(1 / 30); } S.render(); } }; window.ready = 1; }
+  if (window.SW_DEBUG) { gsap.ticker.remove(gsap.updateRoot); let t = 0; window.SW = { S, P, get state() { return state; }, step(sec) { for (let k = 0; k < sec * 30; k++) { t += 1 / 30; gsap.updateRoot(t); tick(1 / 30); } S.render(); } }; window.ready = 1; }
   else { let last = performance.now(); requestAnimationFrame(function f(n) { const dt = Math.min(.05, (n - last) / 1000), raw = n - last; last = n; tick(dt); S.render(); quality(raw); requestAnimationFrame(f); }); }
   open();
 }
@@ -74,6 +75,7 @@ function quality(ms) { if (document.hidden || ms > 400) return; slow += ms; if (
 function press(v) { if (v && (state === 'gap' || state === 'hold')) { holding = true; state = 'hold'; el.hint.textContent = 'Keep holding'; } else if (!v && holding) { holding = false; el.hint.textContent = P.hold > .5 ? 'So close. Hold again' : 'Hold to close the gap'; } el.hold.classList.toggle('down', holding); }
 
 function contact() {
+  dress();
   state = 'snap'; holding = false; sfx.strain(0); [el.hold, el.hint, el.skip].forEach(e => show(e, false)); el.hold.classList.remove('down');
   title(null, 0, 0, .8); const tl = gsap.timeline();
   tl.to(P, { hold: 1, shut: 1, duration: T(.42), ease: 'power3.in' }).to(P, { shiver: 0, touch: 1, duration: T(.3) }, '<.1')
@@ -82,9 +84,24 @@ function contact() {
     .add(() => { P.dark = 0; P.dawn = 1; document.body.classList.remove('night'); })
     .to(P, { burst: 1, duration: T(2.6), ease: 'power3.out', onComplete() { gsap.to(P, { burst: 0, duration: 16, ease: 'sine.inOut' }); } }, '<').to(P, { white: 0, duration: T(1.9), ease: 'power2.inOut' }, '<').to(P, { flare: 0, duration: T(1.3), ease: 'power2.out' }, '<')
     .add(() => {
-      S.tiles.forEach((t, i) => gsap.to(t, { pop: 1, duration: T(1.7), delay: T(i * .11), ease: 'power3.out' }));
-      gsap.delayedCall(T(1.6), () => { state = 'orbit'; show(el.hits, true); show(el.bar, true); say('The hands met. Six interview questions appeared. Pick one.'); });
+      popIn(() => say('The hands met. Six interview questions appeared. Pick one.'));
     }, '<' + T(.55));
+}
+
+// Put a role's six questions on the tiles, keeping the ones already answered in gold.
+function dress() {
+  S.tiles.forEach((t, i) => { t.setData(role.tiles[i]); if (store.isDone(role.id, t.data.id)) t.mended(); t.dim = t.focus = 0; t.big = false; t.draw(S.face(t)); label(t); });
+  [...el.roles.children].forEach(b => b.setAttribute('aria-pressed', b.dataset.id === role.id)); progress();
+}
+const label = t => t.btn.setAttribute('aria-label', t.data.label + (t.done ? ', done. ' : '. ') + t.data.q);
+function popIn(then) {
+  S.tiles.forEach((t, i) => gsap.to(t, { pop: 1, duration: T(1.5), delay: T(i * .09), ease: 'power3.out' }));
+  gsap.delayedCall(T(1.4), () => { state = 'orbit'; show(el.hits, true); show(el.bar, true); then?.(); });
+}
+function setRole(r) {
+  if (state !== 'orbit' || r === role) return; state = 'swap'; role = r; show(el.hits, false); [...el.roles.children].forEach(b => b.setAttribute('aria-pressed', b.dataset.id === r.id));
+  S.tiles.forEach((t, i) => gsap.to(t, { pop: 0, duration: T(.6), delay: T(i * .04), ease: 'power2.in' }));
+  gsap.delayedCall(T(.85), () => { dress(); sfx.tick(1); popIn(() => say(r.full + ' questions.')); });
 }
 
 function select(t) {
@@ -100,7 +117,7 @@ function unselect() {
 function release() {
   const t = cur; cur = null; state = 'orbit'; S.tiles.forEach(o => { gsap.to(o, { dim: 0, focus: 0, duration: T(.8), ease: 'expo.out' }); o.btn.disabled = false; });
   gsap.to(P, { ring: 1, back: 0, duration: T(.9), ease: 'expo.out' }); gsap.delayedCall(T(.2), () => { t.big = false; t.draw(S.face(t)); });
-  t.btn.setAttribute('aria-label', t.data.label + (t.done ? ', done. ' : '. ') + t.data.q); show(el.bar, true);
+  label(t); show(el.bar, true);
 }
 
 function crackIt(x, y) {
@@ -121,7 +138,7 @@ function closeCard() {
   if (state !== 'card') return; state = 'mend'; const t = cur, u = t.u, first = !t.done; show(el.card, false); breaking.kill();
   gsap.timeline().to(u.uT, { value: 0, duration: T(.95), ease: 'power2.inOut' }).to(u.uDone, { value: 1, duration: T(.5) }, T(.5)).to(u.uGold, { value: 1, duration: T(.4) }, T(.6))
     .add(() => sfx.mend(S.tiles.filter(o => o.done).length), T(.85))
-    .add(() => { t.done = true; progress(); release(); show(el.hits, true); if (S.tiles.every(o => o.done) && first) finale(); else { t.btn.focus({ preventScroll: true }); say(count() + ' of 6 cracked.'); } }, T(1.25));
+    .add(() => { t.done = true; store.setDone(role.id, t.data.id); progress(); release(); show(el.hits, true); if (S.tiles.every(o => o.done) && first) finale(); else { t.btn.focus({ preventScroll: true }); say(count() + ' of 6 cracked.'); } }, T(1.25));
 }
 const count = () => S.tiles.filter(t => t.done).length;
 function progress() { const n = count(); el.count.textContent = n ? `${n} of 6 cracked` : 'Pick a question'; [...el.pips.children].forEach((p, i) => p.classList.toggle('on', S.tiles[i].done)); }
@@ -134,17 +151,20 @@ function finale() {
     .to(P, { flare: .8, duration: T(.2) }, '<').to(P, { flare: 0, duration: T(1.2) }).to(P, { shake: 1, duration: T(1.5), ease: 'power2.inOut' }, '<-.2').to(P, { mist: .86, duration: T(1.8), ease: 'power2.inOut' }, '<')
     .add(() => { S.bg.word('A', TITLES.end[0], y1, sz); S.bg.word('B', TITLES.end[1], y2, sz); A.x = B.x = A.y = B.y = 0; gsap.to(A, { x: 1, duration: T(1.6), ease: 'power1.out' }); gsap.to(B, { x: 1, duration: T(1.6), delay: T(.35), ease: 'power1.out' }); }, '-=.9')
     .fromTo(P, { pump: 0 }, { pump: 1, duration: T(2.0), ease: 'none' }, '-=.4')
-    .add(() => { show(el.end, true); el.again.focus({ preventScroll: true }); say('Interview cracked. You opened all six sample questions.'); }, '-=1.1');
+    .add(() => { $('#end p').textContent = `That was the ${role.full} round.`; const n = ROLES[(ROLES.indexOf(role) + 1) % ROLES.length]; el.next.textContent = `Try ${n.name}`; show(el.end, true); el.next.focus({ preventScroll: true }); say('Interview cracked. You opened all six ' + role.full + ' questions.'); }, '-=1.1');
 }
-function restart() {
-  gsap.killTweensOf(P);
-  show(el.end, false); S.tiles.forEach(t => { t.reset(); t.pop = t.dim = t.focus = 0; t.draw(S.face(t)); t.btn.setAttribute('aria-label', t.data.label + '. ' + t.data.q); }); progress(); S.bg.f.sA.value.x = S.bg.f.sB.value.x = 0;
-  Object.assign(P, { hold: 0, shut: 0, touch: 0, shake: 0, pump: 0, intro: 0, back: 0, ring: 1, dark: 0, white: 0, flare: 0, burst: 0, dawn: 0, mist: 1 }); el.hint.textContent = 'Hold to close the gap'; el.ring.style.strokeDashoffset = 1; open();
+// After the handshake: let go, clear the mist and float the next six tiles in.
+function resume(r) {
+  if (state !== 'end') return; state = 'swap'; show(el.end, false); role = r; [S.bg.f.sA.value, S.bg.f.sB.value].forEach(v => gsap.to(v, { y: 1, duration: T(.7), onComplete() { v.x = 0; } }));
+  gsap.to(P, { shake: 0, ring: 1, pump: 0, duration: T(1.5), ease: 'power2.inOut' }); gsap.to(P, { mist: .06, duration: T(1.8), ease: 'power2.inOut' });
+  gsap.delayedCall(T(1.1), () => { dress(); popIn(() => say(r.full + ' questions.')); });
 }
+function restart() { store.clearRole(role.id); resume(role); }
 
 function buildUi() {
-  el.pips.replaceChildren(...TILES.map(() => document.createElement('i')));
-  $('#list').replaceChildren(...TILES.map(d => { const x = document.createElement('details'), s = document.createElement('summary'), ul = document.createElement('ul'), w = document.createElement('p'), l = document.createElement('p'), a = document.createElement('a'); s.textContent = d.q; ul.append(...d.covers.map(c => Object.assign(document.createElement('li'), { textContent: c }))); w.textContent = 'The second why: ' + d.why; a.href = d.src.url; a.textContent = d.src.name; l.append(a, ' (' + d.src.note + ')'); x.append(s, ul, w, l); return x; }));
+  el.pips.replaceChildren(...role.tiles.map(() => document.createElement('i')));
+  el.roles.replaceChildren(...ROLES.map(r => { const b = document.createElement('button'); b.type = 'button'; b.textContent = r.name; b.dataset.id = r.id; b.title = r.full; b.setAttribute('aria-pressed', r === role); b.onclick = () => setRole(r); return b; }));
+  $('#list').replaceChildren(...ROLES.flatMap(r => r.tiles).map(d => { const x = document.createElement('details'), s = document.createElement('summary'), ul = document.createElement('ul'), w = document.createElement('p'), l = document.createElement('p'), a = document.createElement('a'); s.textContent = d.q; ul.append(...d.covers.map(c => Object.assign(document.createElement('li'), { textContent: c }))); w.textContent = 'The second why: ' + d.why; a.href = d.src.url; a.textContent = d.src.name; l.append(a, ' (' + d.src.note + ')'); x.append(s, ul, w, l); return x; }));
   addEventListener('pointermove', e => { if (!S || calm) return; S.mouse.set(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2, 0); });
   // hold: anywhere on the stage, or the button by keyboard
   const st = $('#stage'); for (const t of [st, el.hold]) { t.addEventListener('pointerdown', e => { if (e.button) return; if (state === 'gap' || state === 'hold') { e.preventDefault(); try { t.setPointerCapture(e.pointerId); } catch { } press(true); } }); for (const k of ['pointerup', 'pointercancel', 'lostpointercapture']) t.addEventListener(k, () => press(false)); t.addEventListener('contextmenu', e => e.preventDefault()); }
@@ -160,7 +180,7 @@ function buildUi() {
     S.tiles.forEach(t => { const b = t.btn = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', t.data.label + '. ' + t.data.q);
       b.onpointerenter = e => { if (e.pointerType === 'mouse') hovered = t; }; b.onpointerleave = () => { if (hovered === t) hovered = null; }; b.onfocus = () => { if (b.matches(':focus-visible')) hovered = t; }; b.onblur = () => { if (hovered === t) hovered = null; };
       b.onclick = e => { if (moved) { moved = false; return; } if (state === 'orbit') select(t); else if (state === 'focus' && cur === t) e.detail ? crackIt(e.clientX, e.clientY) : crackIt(); }; el.hits.append(b); }); });
-  el.crack.onclick = () => crackIt(); el.back.onclick = unselect; $('#c-close').onclick = closeCard; el.again.onclick = restart;
+  el.crack.onclick = () => crackIt(); el.back.onclick = unselect; $('#c-close').onclick = closeCard; el.again.onclick = restart; el.next.onclick = () => resume(ROLES[(ROLES.indexOf(role) + 1) % ROLES.length]);
   addEventListener('keydown', e => { if (e.key === 'Escape') state === 'card' ? closeCard() : unselect(); });
 }
 boot();

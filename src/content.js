@@ -12,7 +12,7 @@ export const TITLES = { open: '*Y*ou studied it.', ask: ['Can you *e*xplain it?'
 export const QUESTIONS = [null, 'Why *R*AG?', 'Why 500 tok*e*ns?', 'Why not *f*ine-tune?', 'But *w*hy?'];
 
 // Sample questions written for this preview.
-export const TILES = [
+const FDE = [
   {
     id: 'case', label: 'Case breakdown',
     q: 'A hospital wants AI to cut discharge delays. Where do you start?',
@@ -85,4 +85,160 @@ export const TILES = [
     why: 'Why is that failure rate acceptable to this client?',
     src: { name: 'Building effective AI agents, Anthropic', url: 'https://www.anthropic.com/engineering/building-effective-agents', note: 'Free to read' },
   },
+];
+
+const AIML = [
+  {
+    id: 'backprop', label: 'Backprop',
+    q: 'Explain backprop to me without any equations.',
+    covers: [
+      'The network guesses, and we measure how wrong it was',
+      'That error is passed back, layer by layer',
+      'Each weight learns how much of the blame is its own',
+      'Then every weight takes a small step to reduce it',
+    ],
+    why: 'Why do gradients vanish in deep networks?',
+    src: { name: 'Neural Networks: Zero to Hero, Karpathy', url: 'https://karpathy.ai/zero-to-hero.html', note: 'Free videos' },
+  },
+  {
+    id: 'attention', label: 'Attention',
+    q: 'What do query, key and value mean in attention?',
+    covers: [
+      'Query: what this word is looking for',
+      'Key: what each other word offers',
+      'Value: what it passes on when they match',
+      'The scores decide how much of each value to mix in',
+    ],
+    why: 'Why divide by the square root of the size?',
+    src: { name: 'The Illustrated Transformer, Jay Alammar', url: 'https://jalammar.github.io/illustrated-transformer/', note: 'Free to read' },
+  },
+  {
+    id: 'finetune', label: 'Fine-tuning',
+    q: 'You have 300 examples. Fine-tune, or keep prompting?',
+    covers: [
+      'Start with the best prompt and a score to beat',
+      'Fine-tune for style or format, not for new facts',
+      'Watch for memorising with so few examples',
+      'Compare both on data neither has seen',
+    ],
+    why: 'Why does LoRA train so few weights and still work?',
+    src: { name: 'LoRA paper, arXiv', url: 'https://arxiv.org/abs/2106.09685', note: 'Free paper' },
+  },
+  {
+    id: 'overfit', label: 'Overfitting',
+    q: 'Training score is 98%. Test score is 71%. What happened?',
+    covers: [
+      'Say what the gap means: it memorised',
+      'Check the split first: is anything leaking or different?',
+      'Try more data, a simpler model, or stopping earlier',
+      'Change one thing at a time and measure again',
+    ],
+    why: 'Why does stopping early help?',
+    src: { name: 'Machine Learning Crash Course, Google', url: 'https://developers.google.com/machine-learning/crash-course', note: 'Free course' },
+  },
+  {
+    id: 'embed', label: 'Embeddings',
+    q: 'How would you find similar support tickets?',
+    covers: [
+      'Turn each ticket into a vector that holds its meaning',
+      'Compare vectors by angle, not by exact words',
+      'Test on pairs that people marked as similar',
+      'Say where it fails: product codes, negation, rare terms',
+    ],
+    why: 'Why might two opposite tickets land close together?',
+    src: { name: 'Machine Learning Crash Course, Google', url: 'https://developers.google.com/machine-learning/crash-course', note: 'Free course' },
+  },
+  {
+    id: 'serving', label: 'Serving models',
+    q: 'Your model takes 6 seconds to reply. Make it feel fast.',
+    covers: [
+      'Find out where the time goes before changing anything',
+      'Stream the reply so the first word arrives early',
+      'Batch requests and reuse repeated prompt text',
+      'Try a smaller model and prove quality held',
+    ],
+    why: 'Why can batching make one user wait longer?',
+    src: { name: 'vLLM documentation', url: 'https://docs.vllm.ai/en/latest/', note: 'Free docs' },
+  },
+];
+
+const EVALS = [
+  {
+    id: 'testset', label: 'Test sets',
+    q: 'You have 50 test cases. Where did they come from?',
+    covers: [
+      'Start from real user requests, not invented ones',
+      'Cover the common cases and the painful ones',
+      'Write the expected answer before seeing the model’s',
+      'Keep some hidden, and never tune on those',
+    ],
+    why: 'Why are 50 enough, or not enough?',
+    src: { name: 'Your AI Product Needs Evals, Hamel Husain', url: 'https://hamel.dev/blog/posts/evals/', note: 'Free to read' },
+  },
+  {
+    id: 'rubric', label: 'Rubrics',
+    q: 'Write a rule for scoring a helpful reply.',
+    covers: [
+      'Say what a pass looks like in one sentence',
+      'List what makes it fail, with an example of each',
+      'Use pass or fail before you try a scale',
+      'Test the rule on ten replies with a second person',
+    ],
+    why: 'Why pass or fail, and not 1 to 5?',
+    src: { name: 'Using LLM-as-a-Judge, Hamel Husain', url: 'https://hamel.dev/blog/posts/llm-judge/', note: 'Free to read' },
+  },
+  {
+    id: 'judge', label: 'LLM judges',
+    q: 'You used a model to grade a model. Why should I trust it?',
+    covers: [
+      'Compare it with labels from a person who knows the domain',
+      'Report false passes and false fails separately',
+      'Check known biases: position, length, its own style',
+      'Recheck whenever the judge or the task changes',
+    ],
+    why: 'Why might it prefer longer answers?',
+    src: { name: 'Judging LLM-as-a-Judge, arXiv', url: 'https://arxiv.org/abs/2306.05685', note: 'Free paper' },
+  },
+  {
+    id: 'agree', label: 'Human agreement',
+    q: 'Two raters agree 85% of the time. Is that good?',
+    covers: [
+      'Ask how often they would agree by luck',
+      'Use kappa, which takes that luck out',
+      'Read the cases where they disagreed',
+      'Fix the rule before blaming the raters',
+    ],
+    why: 'Why can 85% be a bad result?',
+    src: { name: 'Metrics and scoring, scikit-learn', url: 'https://scikit-learn.org/stable/modules/model_evaluation.html', note: 'Free docs' },
+  },
+  {
+    id: 'errors', label: 'Error analysis',
+    q: 'Your bot fails 1 time in 5. What do you fix first?',
+    covers: [
+      'Read the failures one by one before counting',
+      'Group them and name each group',
+      'Rank by how often and how harmful',
+      'Fix one group, then measure again',
+    ],
+    why: 'Why that group, and not the biggest one?',
+    src: { name: 'Your AI Product Needs Evals, Hamel Husain', url: 'https://hamel.dev/blog/posts/evals/', note: 'Free to read' },
+  },
+  {
+    id: 'regress', label: 'Regression checks',
+    q: 'The new prompt scores 2 points higher. Do we ship it?',
+    covers: [
+      'Look case by case, not only at the average',
+      'List what got worse, and who it hurts',
+      'Ask whether 2 points is more than noise',
+      'Ship behind a check that can roll it back',
+    ],
+    why: 'Why can a better average be a worse product?',
+    src: { name: 'Your AI Product Needs Evals, Hamel Husain', url: 'https://hamel.dev/blog/posts/evals/', note: 'Free to read' },
+  },
+];
+
+export const ROLES = [
+  { id: 'fde', name: 'FDE', full: 'Forward deployed engineer', tiles: FDE },
+  { id: 'aiml', name: 'AI/ML', full: 'AI/ML engineer', tiles: AIML },
+  { id: 'evals', name: 'Evals', full: 'Evals engineer', tiles: EVALS },
 ];
