@@ -116,6 +116,8 @@ export function buildStudy({ say, explain, topic, showRoute, changed }) {
 
   return { root, draw: () => draw(), start(kind, ids) { openForm(null, { kind, ids }); }, explained: go, plan,
     first: id => { const s = store.study(); s.first = id; s.closed = ''; const p0 = S.schedule(s, store.recalls()); if (p0.state !== 'go') S.more(s); store.setStudy(s); changed(); },
+    // What the Focus room suggests first.
+    steps() { const p = plan(); return p?.goals.length ? { today: p.steps.map(x => ({ id: x.id, why: x.kind === 'again' ? 'Time to say this one again' : 'Today on your route' })), plan: p.order, planWhy: 'Next on your route' } : {}; },
     // What the map needs: the route in order, today's topic, and the day each one lands on.
     route() { const p = plan(); if (!p || !p.goals.length) return null; const all = [...new Set([...p.goals.flatMap(g => g.all), ...p.order])]; return { all, ends: [...new Set(p.goals.map(g => g.goal.kind).filter(k => byId[k]))], order: p.order, now: p.steps.find(x => x.kind === 'learn')?.id || p.steps[0]?.id || p.order[0] || null, today: p.state === 'go', end: p.end, text: `${all.length - p.order.length} of ${all.length} explained`, when: id => p.end[id] ? when(p.end[id], S.today()) : '' }; } };
 }

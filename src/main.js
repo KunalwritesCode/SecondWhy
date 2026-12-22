@@ -39,7 +39,7 @@ async function boot() {
   yours = buildYours({ say, topic: id => toMap(id), start: ids => toRoom(ids), showPath: ids => toMap(null, ids), onGlass: () => glass(), onStudy: () => { study.start('job'); toStudy(true); }, changed: roleButtons });
   room = buildRoom({ say, sfx, close: () => session ? toStudy() : toYours(), thinking, nearer, finish: endRoom });
   window.claude?.use?.('tts')?.then(t => { voice = t; }).catch(() => { });
-  desk = buildFocus({ S, P, calm, say, onSheet: name => { desk.sheet(name); openSheet($('#' + name), name); }, onStart: () => { }, changed: () => { if (S.mode === 'map') ui.refresh(); }, tts: () => voice });
+  desk = buildFocus({ S, P, calm, say, onSheet: name => { desk.sheet(name); openSheet($('#' + name), name); }, onStart: () => { }, steps: () => study.steps(), changed: () => { if (S.mode === 'map') ui.refresh(); }, tts: () => voice });
   document.querySelectorAll('.sheet .back').forEach(b => { b.onclick = () => toDesk(); }); $('#t-focus').onclick = () => toDesk(ui.topic);
   store.connect(() => { roleButtons(); yours.draw(); study.draw(); progress(); desk.refresh(); });
   if (/^#(map|library|study|yours|focus|listen|week|topic-)/.test(location.hash)) { el.load.classList.add('gone'); P.mist = .5; P.petals = 1; state = 'ready'; route(); } else open();
@@ -230,13 +230,13 @@ function toYours() { yours.draw(); openSheet(yours.root, 'yours'); }
 function toStudy(keep) { if (!keep) study.draw(); openSheet(study.root, 'study'); }
 
 // --- the Focus room: only the valley, with the sun as the clock
-function toDesk(topic) {
-  if (busy()) return; closeSheet(); if (state === 'desk') return desk.open(topic); early?.kill(); ui.show(false);
+function toDesk(topic, min) {
+  if (busy()) return; closeSheet(); if (state === 'desk') return desk.open(topic, min); early?.kill(); ui.show(false);
   if (state === 'focus' || state === 'card') { breaking?.kill(); S.tiles.forEach(t => { if (t.u.uT.value > 0) t.reset(); t.dim = t.focus = 0; }); cur = null; }
   state = 'swap'; hideHands(); show(el.nav, true); el.skip.classList.remove('on'); mark('focus'); setHash('#focus'); far = 1;
   gsap.timeline().to(P, { white: 1, duration: T(.45), ease: 'power2.in' }).add(() => {
     S.mode = 'valley'; gsap.killTweensOf(P); S.bg.f.sA.value.x = S.bg.f.sB.value.x = 0; S.tiles.forEach(t => { t.pop = 0; });
-    Object.assign(P, { mist: .5, dark: 0, dusk: 0, disc: 0, sun: .6, hold: 0, shut: 0, touch: 0, shake: 0, back: 0, fly: 0, flare: 0, ring: 1, burst: 0, dawn: 0, petals: .6, white: 1 }); gsap.to(P, { white: 0, duration: T(1.1) }); state = 'desk'; desk.open(topic);
+    Object.assign(P, { mist: .5, dark: 0, dusk: 0, disc: 0, sun: .6, hold: 0, shut: 0, touch: 0, shake: 0, back: 0, fly: 0, flare: 0, ring: 1, burst: 0, dawn: 0, petals: .6, white: 1 }); gsap.to(P, { white: 0, duration: T(1.1) }); state = 'desk'; desk.open(topic, min);
   });
 }
 

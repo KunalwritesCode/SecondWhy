@@ -14,10 +14,10 @@ const ease = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))
 const streams = !/claudeusercontent\.com$/.test(location.hostname); // claude.ai pages can't play audio from other sites, so there we link out
 const chips = (box, items, on, pick) => box.replaceChildren(...items.map(([v, t]) => el('button', { type: 'button', textContent: t, ariaPressed: String(v === on), onclick: () => { [...box.children].forEach((b, i) => b.setAttribute('aria-pressed', items[i][0] === v)); pick(v); } })));
 
-export function buildFocus({ S, P, calm, say, onSheet, onStart, changed, tts }) {
+export function buildFocus({ S, P, calm, say, onSheet, onStart, steps, changed, tts }) {
   const root = $('#desk'), card = $('#f-close'), rest = $('#f-rest'), bar = $('#f-bar'), parkForm = $('#f-park'), sound = new Ambience(); let here = false, view = '', topic = null, asked = false, idleAt = 0, rung = '', kept = '', recall = null, rate = 0, player = null, muted = false;
   const f = () => store.focus(), now = () => f().slot.s, set = s => { const slot = { at: Math.max(s ? s.at : Date.now(), f().slot.at + 1), s }; if (s) s = slot.s = { ...s, at: slot.at }; store.setFocus({ slot }); sync(); };
-  const plan = () => (store.plan()?.topics || []).map(t => t.id).filter(Boolean), next = () => F.queue({ topics: TOPICS, recall: store.recall, due: f().due, plan: plan() });
+  const plan = () => (store.plan()?.topics || []).map(t => t.id).filter(Boolean), next = () => F.queue({ topics: TOPICS, recall: store.recall, due: f().due, plan: plan(), ...steps() });
   // --- what's on screen follows the session
   function sync() {
     const s = now(), v = !s ? 'start' : s.phase === 'focus' ? 'focus' : s.phase; hear(); label(); if (!here) return; if (v !== view) { view = v; root.dataset.view = v; idleAt = performance.now() + 4000; if (v !== 'focus') wake(); ({ start: drawStart, focus: drawFocus, close: drawClose, break: drawBreak })[v](); }
@@ -32,7 +32,7 @@ export function buildFocus({ S, P, calm, say, onSheet, onStart, changed, tts }) 
   function drawStart(keep) {
     const q = next(); if (!keep && !asked || !topic) topic = q[0]; asked = false; $('#f-why').textContent = q.find(t => t.id === topic.id)?.reason || 'Your pick'; $('#f-q').textContent = topic.q; $('#f-is').textContent = topic.is;
     const pick = $('#f-pick'); pick.replaceChildren(...GROUPS.filter(g => g.id !== 'roles').map(g => el('optgroup', { label: g.name }, ...TOPICS.filter(t => t.g === g.id).map(t => el('option', { value: t.id, textContent: t.name }))))); pick.value = topic.id;
-    chips($('#f-len'), F.LENGTHS.map(n => [n, n + ' min']), f().min, min => { store.setFocus({ min }); go(); }); chips($('#f-vibe'), F.VIBES.map(v => [v.id, v.name]), f().vibe, vibe => { store.setFocus({ vibe }); preview = true; hear(); }); $('#f-vol').value = Math.round(f().vol * 100); go();
+    chips($('#f-len'), [...new Set([...F.LENGTHS, f().min])].sort((a, b) => a - b).map(n => [n, n + ' min']), f().min, min => { store.setFocus({ min }); go(); }); chips($('#f-vibe'), F.VIBES.map(v => [v.id, v.name]), f().vibe, vibe => { store.setFocus({ vibe }); preview = true; hear(); }); $('#f-vol').value = Math.round(f().vol * 100); go();
     const w = F.week(f().log); $('#f-week').textContent = w.n ? `Your week: ${F.hours(w.min)}` : 'Your week';
   }
   const go = () => { $('#f-go').textContent = `Begin ${f().min} minutes`; };
@@ -99,7 +99,7 @@ export function buildFocus({ S, P, calm, say, onSheet, onStart, changed, tts }) 
 
   setInterval(() => { const s = now(); label(); if (s?.phase === 'focus') { if (!s.paused && F.left(s) < -F.AWAY * F.MIN) set(F.wrapUp(s)); else clock(); } else if (s?.phase === 'break' && here) breakClock(); }, 1000);
   return {
-    open(id) { here = true; view = ''; const t = !now() && TOPICS.find(t => t.id === id && t.g !== 'roles'); if (t) { topic = t; asked = true; } sync(); if (view === 'start') $('#f-q').focus({ preventScroll: true }); },
+    open(id, min) { here = true; view = ''; const t = !now() && TOPICS.find(t => t.id === id && t.g !== 'roles'); if (t) { topic = t; asked = true; if (min) store.setFocus({ min }); } sync(); if (view === 'start') $('#f-q').focus({ preventScroll: true }); },
     close() { if (!here) return; here = false; view = ''; preview = false; [root, card, rest].forEach(e => show(e, false)); document.body.classList.remove('hush'); player?.pause(); sync(); },
     sheet(name) { name === 'week' ? drawWeek() : drawShelf(); }, refresh: () => { view = ''; sync(); }, get still() { return here && document.body.classList.contains('hush'); },
     // The sky. p is how much of the session has gone: morning, a warm dusk, then night.
