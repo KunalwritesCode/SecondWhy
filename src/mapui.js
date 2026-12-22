@@ -70,13 +70,15 @@ export class MapUi {
     const k = S.h / 2 / m.view.h, gs = Math.max(17, Math.min(38, k * .19)), done = u.value > .9;
     GROUPS.forEach((g, i) => { const b = this.groupBtns[i]; if (b.classList.contains('off')) return; const [x, y] = S.project(m.home[i]); b.style.transform = `translate(${x}px,${y}px) translate(-50%,-50%)`; if (!this.group) b.style.fontSize = gs + 'px'; else b.style.fontSize = ''; b.classList.toggle('in', u.value * 1.5 - ((m.port ? -m.home[i].y : m.home[i].x) + 4) / 8 * 1.15 > .05); });
     const taken = [], fit = this.path && this.settle > 0; if (fit) this.settle -= 1 / 60;
-    TOPICS.forEach((t, i) => { const b = this.topicBtns[i]; if (!b.classList.contains('on')) return; const [x, y] = S.project(m.pos[i]);
+    const now = this.path && m.now ? indexOf(m.now) : -1, names = this.names ||= {}; if (now >= 0 && this.topicBtns[now].dataset.n === 'Today') { const [x, y] = S.project(m.pos[now]); taken.push({ l: x - 30, r: x + 30, t: y - k * .1 - 26, b: y }); } // keep the Today tag clear
+    TOPICS.forEach((t, i) => { const b = this.topicBtns[i]; if (!b.classList.contains('on')) return; const [x, y] = S.project(m.pos[i]), at = t.id === m.now ? 1.34 : 1; let slide = 0;
       if (this.path) { // if two names would touch, one moves above its pearl
-        const w = b.offsetWidth / 2 - 6, r = k * .08, box = up => ({ l: x - w, r: x + w, t: up ? y - r - 24 : y + r, b: up ? y - r : y + r + 24 }), hit = q => taken.some(o => q.l < o.r && q.r > o.l && q.t < o.b && q.b > o.t);
-        if (fit) this.up[t.id] = hit(box(false)) && !hit(box(true)); taken.push(box(this.up[t.id]), { l: x - r, r: x + r, t: y - r, b: y + r });
-        if (this.up[t.id]) { b.style.paddingTop = '0px'; b.style.marginTop = '0px'; b.style.transform = `translate(${x}px,${y - r - 4}px) translate(-50%,-100%)`; return; }
+        if (!b.classList.contains('only')) names[t.id] = b.offsetWidth; const w = names[t.id] / 2 - 6, r = k * .08 * at; slide = Math.max(w + 6, Math.min(S.w - w - 6, x)) - x; const box = up => ({ l: x + slide - w, r: x + slide + w, t: up ? y - r - 24 : y + r, b: up ? y - r : y + r + 24 }), hit = q => taken.some(o => q.l < o.r && q.r > o.l && q.t < o.b && q.b > o.t);
+        if (fit) { const low = hit(box(false)), high = hit(box(true)); this.up[t.id] = t.id !== m.now && low && !high; b.classList.toggle('only', this.path === 'route' && t.id !== m.now && low && high); } // no room at all: its number stays
+        if (b.classList.contains('only')) taken.push({ l: x - r, r: x + r, t: y - r, b: y + r }); else taken.push(box(this.up[t.id]), { l: x - r, r: x + r, t: y - r, b: y + r });
+        if (this.up[t.id]) { b.style.paddingTop = '0px'; b.style.marginTop = '0px'; b.style.setProperty('--ny', `calc(100% + ${r + 4}px)`); b.style.setProperty('--nx', -slide + 'px'); b.style.transform = `translate(${x + slide}px,${y - r - 4}px) translate(-50%,-100%)`; return; }
       }
-      b.style.transform = `translate(${x}px,${y}px) translate(-50%,0)`; const pr = k * (t.g === 'roles' ? .108 : .076) * (m.port ? 1.05 : 1) * (1 + m.hot[i] * .28); b.style.paddingTop = pr * 2 + 6 + 'px'; b.style.marginTop = -pr + 'px'; });
+      b.style.transform = `translate(${x + slide}px,${y}px) translate(-50%,0)`; const pr = k * (t.g === 'roles' ? .108 : .076) * (m.port ? 1.05 : 1) * (1 + m.hot[i] * .28) * at; if (b.dataset.n) { b.style.setProperty('--nx', -slide + 'px'); b.style.setProperty('--ny', (b.dataset.n === 'Today' ? -13 : pr) + 'px'); } b.style.paddingTop = pr * 2 + 6 + 'px'; b.style.marginTop = -pr + 'px'; });
     this.box.classList.toggle('ready', done);
   }
 }
