@@ -6,6 +6,9 @@ Plain HTML and JavaScript modules, no build step. Serve the folder and open it:
 
     python3 -m http.server 8000
 
+- `src/study.js`: the study planner's logic: a goal, the route to it through the map, what fits each day
+- `src/studyui.js`: the Study page
+- `src/covers.js`: what a strong answer covers, for topics without a glass tile
 - `src/yours.js`, `src/plan.js`: add a resume, a job post and notes, and get a plan
 - `src/room.js`: the interview room, its second why and its feedback
 - `src/search.js`: the search behind both, scored in `evals/`
@@ -26,6 +29,16 @@ Plain HTML and JavaScript modules, no build step. Serve the folder and open it:
 - `src/sound.js`: synthesised sounds
 - `tools/rig.py`: the Blender script that made the hand model (`assets/hand.txt` is that model as base64 text)
 
+## How the study plan works
+
+1. A goal is a role, a job post or any topics on the map. The route is everything those rest on, each topic after the ones it needs. What you can already explain is skipped.
+2. Topics start with rough times (25, 50 or 90 minutes). After three finished topics, your own pace adjusts them.
+3. The days are planned again from today every time you look, so a missed day never becomes overdue.
+4. If a date doesn't fit, it offers more minutes, fewer topics or a later date, and checks each one really fits. Topics interviews for that role ask about go last.
+5. A topic counts when you can explain it. It comes back after 3, 7 and 21 days.
+
+`npm test` checks all of this.
+
 ## How the interview works
 
 1. Your documents are cut into short passages. A keyword search (BM25) finds the ones a question or answer is about, and matches the job post to topics on the map.
@@ -35,7 +48,7 @@ Plain HTML and JavaScript modules, no build step. Serve the folder and open it:
 
 On claude.ai the page uses the visitor's own Claude account, so there is no API key. Anywhere else it still works: topics are matched by search and you mark your own answers. Run `npm run evals` to score the search.
 
-Pages open directly with `#yours`, `#map`, `#library` or a topic such as `#topic-rag`.
+Pages open directly with `#study`, `#yours`, `#map`, `#library` or a topic such as `#topic-rag`.
 
 The interview questions are samples written for this project, not real company questions.
 
