@@ -2,13 +2,12 @@
 import { GROUPS, TOPICS, LINKS } from './map-data.js';
 import { pathTo, indexOf } from './map.js';
 import { source } from './sources.js';
-import { ROLES } from './content.js';
+import { COVERS } from './covers.js';
 import * as store from './store.js';
 
 const $ = s => document.querySelector(s), byId = Object.fromEntries(TOPICS.map(t => [t.id, t])), group = id => GROUPS.find(g => g.id === id);
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 const show = (e, v) => { e.classList.toggle('on', v); e.inert = !v; };
-const answers = Object.fromEntries(ROLES.flatMap(r => r.tiles).map(t => [t.id, t.covers]));
 const STATES = ['Not yet', 'Shaky', 'I can explain it'];
 
 export class MapUi {
@@ -57,7 +56,7 @@ export class MapUi {
     $('#t-group').textContent = group(t.g).name; $('#t-name').textContent = t.name; $('#t-is').textContent = t.is; $('#t-q').textContent = t.q; $('#t-why').textContent = t.why;
     const list = (id, items, end) => { const box = $(id); box.hidden = !items.length; box.querySelector('ul').replaceChildren(...items.map(l => el('li', {}, el('button', { type: 'button', textContent: byId[l[end]].name, onclick: () => this.go(l[end]) }), el('span', { textContent: l[2] })))); };
     list('#t-from', LINKS.filter(l => l[1] === t.id), 0); list('#t-to', LINKS.filter(l => l[0] === t.id), 1);
-    const c = answers[t.id], d = $('#t-covers'); d.hidden = !c; d.open = false; if (c) d.querySelector('ul').replaceChildren(...c.map(x => el('li', { textContent: x })));
+    const c = COVERS[t.id], d = $('#t-covers'); d.hidden = !c; d.open = false; if (c) d.querySelector('ul').replaceChildren(...c.map(x => el('li', { textContent: x })));
     const s = source(t.src), a = $('#t-src'); a.href = s.url; a.textContent = s.name; $('#t-note').textContent = s.by + '. ' + s.note; this.panel.scrollTop = 0; $('#t-path').hidden = !LINKS.some(l => l[1] === t.id); $('#t-focus').hidden = t.g === 'roles'; this.recall();
   }
   tick() { // keep the names on their pearls
