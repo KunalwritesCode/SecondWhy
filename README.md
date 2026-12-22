@@ -6,6 +6,7 @@ Plain HTML and JavaScript modules, no build step. Serve the folder and open it:
 
     python3 -m http.server 8000
 
+- `src/start.js`: the opening screen's words and three ways in, or where you left off
 - `src/study.js`: the study planner's logic: a goal, the route to it through the map, what fits each day
 - `src/studyui.js`: the Study page
 - `src/focusroom.js`, `src/focus-core.js`: the Focus room, a timed session with the sun as the clock
@@ -32,6 +33,19 @@ Plain HTML and JavaScript modules, no build step. Serve the folder and open it:
 - `src/sound.js`: synthesised sounds
 - `tools/rig.py`: the Blender script that made the hand model (`assets/hand.txt` is that model as base64 text)
 
+## Finding your way around
+
+The opening screen says what the app is for and asks why you came. Every page is open from the first second, and a click made during an animation is remembered.
+
+| If you | Go to |
+|---|---|
+| don't know where to start | Study |
+| want to sit down with one topic | Focus |
+| have five minutes | Practice |
+| have an interview coming | Interview |
+| want to see how topics connect | Map |
+| need a free course or certificate | Library |
+
 ## How the study plan works
 
 1. A goal is a role, a job post or any topics on the map. The route is everything those rest on, each topic after the ones it needs. What you can already explain is skipped.
@@ -52,7 +66,7 @@ Plain HTML and JavaScript modules, no build step. Serve the folder and open it:
 
 On claude.ai the page uses the visitor's own Claude account, so there is no API key. Anywhere else it still works: topics are matched by search and you mark your own answers. Run `npm run evals` to score the search.
 
-Pages open directly with `#study`, `#focus`, `#yours`, `#map`, `#library` or a topic such as `#topic-rag`.
+Pages open directly with `#how`, `#study`, `#focus`, `#practice`, `#yours` (Interview), `#map`, `#library` or a topic such as `#topic-rag`.
 
 The interview questions are samples written for this project, not real company questions.
 
