@@ -28,6 +28,7 @@ button.pill:hover{background:#fff}
 #stage{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;user-select:none;-webkit-user-select:none}
 </style>
 <link rel="stylesheet" href="src/yours.css">
+<link rel="stylesheet" href="src/focus.css">
 </head>
 <body>
 <h1 class="sr">Second Why. Be ready for the second why.</h1>
@@ -43,7 +44,7 @@ button.pill:hover{background:#fff}
 
 <style>
 header{position:fixed;inset:18px 18px auto;display:flex;justify-content:space-between;gap:10px;pointer-events:none;z-index:6}
-header div{display:flex;gap:8px}header button,header a{pointer-events:auto}
+header div{display:flex;gap:8px}header button,header a{pointer-events:auto}.hush header *{pointer-events:none}
 #logo{font:400 23px/1 var(--serif);letter-spacing:-.01em}
 #skip,#nav{position:static}#skip:not(.on),#nav:not(.on){display:none}
 #sound{padding:0 13px}#sound svg{width:19px;height:19px}#sound[aria-pressed=false] .w,#sound[aria-pressed=true] .x{display:none}
@@ -184,6 +185,32 @@ body.plain #list{display:grid;gap:10px;max-width:760px;margin:96px auto 40px;pad
 </section>
 <section class="f" id="r-card" role="dialog" aria-labelledby="r-v" inert><h2 id="r-v" tabindex="-1"></h2><p id="r-when"></p><div id="r-body"></div><div class="row left" id="r-foot"><button class="pill dark" id="r-next" type="button">Next question</button><button class="pill" id="r-again" type="button">Try this one again</button></div></section>
 
+<section class="f" id="desk" inert aria-label="Focus room">
+  <div id="f-top"><p id="f-why"></p><h2 id="f-q" tabindex="-1"></h2><p id="f-is"></p><label class="choose"><span class="sr">Topic</span><select id="f-pick"></select></label></div>
+  <div id="f-set">
+    <div class="line"><span>How long</span><div class="seg" id="f-len" role="group" aria-label="How long"></div></div>
+    <div class="line"><span>Sound</span><div class="seg" id="f-vibe" role="group" aria-label="Sound"></div></div>
+    <div class="line"><label for="f-vol">Volume</label><input id="f-vol" type="range" min="0" max="100" step="5"></div>
+    <button class="pill dark" id="f-go" type="button">Begin</button><p id="f-err" role="alert"></p>
+    <div class="links"><button class="link" id="f-week" type="button">Your week</button><button class="link" id="f-shelf" type="button">Books for your breaks</button></div>
+  </div>
+  <div id="f-run"><p id="f-now"></p>
+    <form id="f-park" hidden><label class="sr" for="f-thought">A thought to come back to</label><input id="f-thought" type="text" maxlength="200" autocomplete="off" placeholder="What just popped up?"><button class="pill dark" type="submit">Park it</button></form>
+    <div id="f-bar"><button class="pill round" id="f-pause" type="button"><svg class="a" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.500 5v10M12.500 5v10"/></svg><svg class="b" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4.500v11l8.500-5.500z"/></svg></button><span id="f-left"></span><button class="pill round" id="f-mute" type="button" aria-label="Sound" title="Sound"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7.500h3L10 4v12l-4-3.500H3z"/><path class="w" d="M13 7.500a3.500 3.500 0 0 1 0 5M15.300 5.200a7 7 0 0 1 0 9.600"/><path class="x" d="m13.500 8 4 4m0-4-4 4"/></svg></button><button class="pill" id="f-count" type="button">Park a thought</button><button class="pill" id="f-more" type="button" hidden>Keep going</button><button class="pill" id="f-end" type="button">Finish early</button></div>
+  </div>
+</section>
+<section class="f" id="f-close" role="dialog" aria-labelledby="k-h" inert>
+  <h2 id="k-h" tabindex="-1">Explain it back.</h2><p id="k-time"></p>
+  <label id="k-q" for="k-text"></label><textarea id="k-text" rows="3" maxlength="400" placeholder="No notes. Two lines is enough."></textarea>
+  <details id="k-check"><summary>Check yourself</summary><ul></ul><p></p></details>
+  <h3 id="k-rl">How well can you explain it now?</h3><div class="seg" id="k-recall" role="group" aria-labelledby="k-rl"></div>
+  <h3 id="k-fl">How was your focus? <span>1 is all over the place, 5 is lost in it</span></h3><div class="seg" id="k-rate" role="group" aria-labelledby="k-fl"></div>
+  <div id="k-parked"><h3>You parked</h3><ul></ul></div><p id="k-err" role="alert"></p>
+  <div class="row left" id="k-foot"><button class="pill dark" id="k-break" type="button">Save and take a break</button><button class="pill" id="k-save" type="button">Save and stop</button><button class="link" id="k-drop" type="button">Don’t save this one</button></div>
+</section>
+<section class="f" id="f-rest" inert aria-labelledby="b-h"><h2 id="b-h" tabindex="-1">Look at something far away.</h2><p id="b-left"></p>
+  <div id="b-card"><h3>Something to walk with</h3><p id="b-title"></p><p id="b-ch"></p><p id="b-sum"></p><div class="row left"><button class="pill light" id="b-play" type="button">Play this chapter</button><a class="pill light" id="b-link" target="_blank" rel="noopener">Listen free on LibriVox</a><button class="link" id="b-next" type="button">Next chapter</button><button class="link" id="b-shelf" type="button">Change book</button></div><p id="b-err" role="alert"></p></div>
+  <button class="pill" id="b-again" type="button">Start another</button></section>
 <section class="f" id="lib" inert aria-labelledby="l-h"><h2 id="l-h" tabindex="-1"><i>F</i>ree, and worth your time.</h2><p id="l-sub"></p><div id="filters"></div><p id="l-count" aria-live="polite"></p><ul id="rows"></ul><p id="none" hidden>Nothing matches all of those. <button class="pill" type="button">Clear filters</button></p></section>
 <section id="list" aria-label="Interview questions as a list"></section>
 <p class="sr" id="live" aria-live="polite"></p>
