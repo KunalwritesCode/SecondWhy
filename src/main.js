@@ -42,7 +42,7 @@ async function boot() {
   desk = buildFocus({ S, P, calm, say, onSheet: name => { desk.sheet(name); openSheet($('#' + name), name); }, onStart: () => { }, steps: () => study.steps(), stopped: () => { if (store.study()?.goals.length) toStudy(); }, changed: () => { if (S.mode === 'map') ui.refresh(); }, tts: () => voice });
   document.querySelectorAll('.sheet .back').forEach(b => { b.onclick = () => toDesk(); }); $('#t-focus').onclick = () => toDesk(ui.topic);
   store.connect(() => { roleButtons(); yours.draw(); study.draw(); progress(); desk.refresh(); });
-  if (/^#(map|library|study|yours|focus|listen|week|topic-)/.test(location.hash)) { el.load.classList.add('gone'); P.mist = .5; P.petals = 1; state = 'ready'; route(); } else open();
+  if (/^#(practice|map|library|study|yours|focus|listen|week|topic-)/.test(location.hash)) { el.load.classList.add('gone'); P.mist = .5; P.petals = 1; state = 'ready'; route(); } else open();
 }
 
 // Titles sit in two slots, so one can dissolve while the next sharpens out of the light.
@@ -93,7 +93,7 @@ function quality(ms) { if (document.hidden || ms > 400) return; slow += ms; if (
 function press(v) { if (v && (state === 'gap' || state === 'hold')) { holding = true; state = 'hold'; el.hint.textContent = 'Keep holding'; } else if (!v && holding) { holding = false; el.hint.textContent = P.hold > .5 ? 'So close. Hold again' : 'Hold to close the gap'; } el.hold.classList.toggle('down', holding); }
 
 function contact() {
-  met = true; mark('practice');
+  met = true; mark('practice'); setHash('#practice');
   dress();
   state = 'snap'; holding = false; sfx.strain(0); [el.hold, el.hint, el.skip].forEach(e => show(e, false)); el.hold.classList.remove('down');
   title(null, 0, 0, .8); const tl = gsap.timeline();
@@ -210,9 +210,9 @@ function toMap(topic, set) {
 }
 const opening = () => ['intro', 'arrive', 'gap', 'hold'].includes(state);
 function practice() { // always ends on the six glasses, whether or not you held the button
-  if (busy()) return; closeSheet(); if (S.mode !== 'map' && state === 'orbit') { mark('practice'); return setHash(''); }
+  if (busy()) return; closeSheet(); if (S.mode !== 'map' && state === 'orbit') { mark('practice'); return setHash('#practice'); }
   if (opening()) { early?.kill(); gsap.killTweensOf(P); gsap.to(P, { mist: .06, intro: 1, petals: 1, duration: T(.7), ease: 'power2.out' }); return contact(); }
-  tidy(); state = 'swap'; far = 0; mark('practice'); setHash(''); ui.show(false); hideHands();
+  tidy(); state = 'swap'; far = 0; mark('practice'); setHash('#practice'); ui.show(false); hideHands();
   gsap.timeline().to(P, { white: 1, duration: T(.6), ease: 'power2.in' }).add(() => {
     S.mode = 'hands'; gsap.killTweensOf(P); Object.assign(P, { fly: 0, back: 0, ring: 1, shake: 0, flare: 0, dark: 0, white: 1 });
     met = true; Object.assign(P, { mist: .06, intro: 1, hold: 1, shut: 1, touch: 1 }); S.tiles.forEach(t => { t.pop = 0; }); dress(); popIn(); gsap.to(P, { white: 0, duration: T(1.4) });
