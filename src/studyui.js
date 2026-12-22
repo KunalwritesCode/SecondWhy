@@ -15,13 +15,13 @@ const btn = (text, onclick, cls = 'pill') => el('button', { type: 'button', clas
 const KINDS = [['r-fde', 'FDE interviews'], ['r-aiml', 'AI/ML engineer interviews'], ['r-evals', 'Evals interviews']], DAYS = [[1, 'Mon', 'Monday'], [2, 'Tue', 'Tuesday'], [3, 'Wed', 'Wednesday'], [4, 'Thu', 'Thursday'], [5, 'Fri', 'Friday'], [6, 'Sat', 'Saturday'], [0, 'Sun', 'Sunday']];
 
 export function buildStudy({ say, changed }) {
-  const root = $('#study'), form = $('#s-form'), view = $('#s-view'), head = $('#s-head h2'), lead = $('#s-lead'), err = $('#s-err'), own = $('#s-own'), words = $('#s-words'), date = $('#s-date');
+  const root = $('#study'), form = $('#s-form'), check = $('#s-check'), view = $('#s-view'), head = $('#s-head h2'), lead = $('#s-lead'), err = $('#s-err'), own = $('#s-own'), words = $('#s-words'), date = $('#s-date');
   let kind = '', picked = new Set(), offered = [], days, mins, editing = null, draft = null, shown = '', short = false;
   const plan = () => { const s = store.study(); return s && S.schedule(s, store.recalls()); };
   const title = (first, rest) => head.replaceChildren(el('i', { textContent: first }), rest);
   const job = () => { const p = store.plan(); return p && p.topics.some(t => t.id) ? { name: [p.role, p.company].filter(Boolean).join(', ') || 'My job post', ids: p.topics.map(t => t.id).filter(Boolean), date: p.date } : null; };
   const top = node => { root.scrollTop = 0; (node || head).focus({ preventScroll: true }); };
-  const screen = s => { form.hidden = s !== 'form'; view.hidden = s !== 'view'; shown = s; };
+  const screen = s => { form.hidden = s !== 'form'; check.hidden = s !== 'check'; view.hidden = s !== 'view'; shown = s; };
 
   // --- 1. the goal and your time
   const press = (box, on) => [...box.children].forEach(b => b.setAttribute('aria-pressed', on(b)));
@@ -50,10 +50,17 @@ export function buildStudy({ say, changed }) {
     const stop = (m, n) => { err.textContent = m; n?.focus(); }; if (!kind) return stop('Pick what you’re studying for first.', $('#s-kinds button')); if (!targets.length) return stop('Type what you want to explain, then pick a topic that fits.', words); if (!days.length) return stop('Pick at least one day to study.', $('#s-days button'));
     if (date.value && date.value <= S.today()) return stop('That date has to be in the future. You can also leave it empty.', date);
     const text = words.value.trim(), t = kind === 'own' ? (text.length > 2 && text.length <= 44 ? text[0].toUpperCase() + text.slice(1) : listed(targets.slice(0, 3).map(name))) : kind === 'job' ? j.name : KINDS.find(k => k[0] === kind)[1], same = editing && targets.join() === editing.targets.join();
-    draft = { id: editing?.id || 'g' + Date.now(), kind, title: t, targets, core: ROLES.find(r => 'r-' + r.id === kind)?.tiles.map(x => x.id) || [], date: date.value, skip: same ? editing.skip : [], base: same ? editing.base : [], at: editing?.at || Date.now() }; save();
+    draft = { id: editing?.id || 'g' + Date.now(), kind, title: t, targets, core: ROLES.find(r => 'r-' + r.id === kind)?.tiles.map(x => x.id) || [], date: date.value, skip: same ? editing.skip : [], base: same ? editing.base : [], at: editing?.at || Date.now() }; editing ? save() : calibrate();
   };
   $('#s-cancel').onclick = () => { draw(true); top(); };
 
+  // --- 2. what you can already explain
+  function calibrate() {
+    const box = $('#s-known'), known = new Set(), count = () => { const r = { ...store.recalls() }; known.forEach(id => { r[id] = 2; }); const s = store.study() || S.blank(), left = S.routeOf(draft, r); $('#s-size').textContent = left.length ? `${plural(left.length, 'topic')} to go, ${about(left.reduce((n, id) => n + S.minutes(id, s, r), 0))} in all.` : 'You can explain all of it already.'; };
+    const ids = S.routeOf(draft, store.recalls()); box.replaceChildren(...ids.map(id => { const b = btn(name(id), () => { known.has(id) ? known.delete(id) : known.add(id); b.setAttribute('aria-pressed', known.has(id)); count(); }, ''); b.title = byId[id].is; b.setAttribute('aria-pressed', false); return b; }));
+    title('T', 'ap what you can already explain.'); lead.textContent = 'Only the ones you could say out loud right now. They get skipped, along with anything that only leads to them.'; $('#s-start').onclick = () => { known.forEach(id => store.setRecall(id, 2, true)); save(); }; count(); screen('check'); top();
+  }
+  $('#s-back').onclick = () => { title('W', 'hat do you want to explain?'); lead.textContent = 'Pick a goal. You get a route through the map, and one thing to do each day.'; screen('form'); top(); };
   function save() {
     const s = store.study() || S.blank(); s.days = days; s.mins = mins; s.goals = [...s.goals.filter(g => g.id !== draft.id), S.settle(draft, store.recalls())]; store.setStudy(s); draft = editing = null; short = false; changed(); draw(true); top(); say('Your route is ready');
   }
