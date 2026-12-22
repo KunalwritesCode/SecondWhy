@@ -38,7 +38,7 @@ async function boot() {
   room = buildRoom({ say, sfx, close: () => toYours(), thinking, nearer, finish: endRoom });
   window.claude?.use?.('tts')?.then(t => { voice = t; }).catch(() => { });
   desk = buildFocus({ S, P, calm, say, onSheet: name => { desk.sheet(name); openSheet($('#' + name), name); }, onStart: () => { }, changed: () => { if (S.mode === 'map') ui.refresh(); }, tts: () => voice });
-  document.querySelectorAll('.sheet .back').forEach(b => { b.onclick = () => toDesk(); });
+  document.querySelectorAll('.sheet .back').forEach(b => { b.onclick = () => toDesk(); }); $('#t-focus').onclick = () => toDesk(ui.topic);
   store.connect(() => { roleButtons(); yours.draw(); progress(); desk.refresh(); });
   if (/^#(map|library|yours|focus|listen|week|topic-)/.test(location.hash)) { el.load.classList.add('gone'); P.mist = .5; P.petals = 1; state = 'ready'; route(); } else open();
 }

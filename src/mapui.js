@@ -58,7 +58,7 @@ export class MapUi {
     const list = (id, items, end) => { const box = $(id); box.hidden = !items.length; box.querySelector('ul').replaceChildren(...items.map(l => el('li', {}, el('button', { type: 'button', textContent: byId[l[end]].name, onclick: () => this.go(l[end]) }), el('span', { textContent: l[2] })))); };
     list('#t-from', LINKS.filter(l => l[1] === t.id), 0); list('#t-to', LINKS.filter(l => l[0] === t.id), 1);
     const c = answers[t.id], d = $('#t-covers'); d.hidden = !c; d.open = false; if (c) d.querySelector('ul').replaceChildren(...c.map(x => el('li', { textContent: x })));
-    const s = source(t.src), a = $('#t-src'); a.href = s.url; a.textContent = s.name; $('#t-note').textContent = s.by + '. ' + s.note; this.panel.scrollTop = 0; $('#t-path').hidden = !LINKS.some(l => l[1] === t.id); this.recall();
+    const s = source(t.src), a = $('#t-src'); a.href = s.url; a.textContent = s.name; $('#t-note').textContent = s.by + '. ' + s.note; this.panel.scrollTop = 0; $('#t-path').hidden = !LINKS.some(l => l[1] === t.id); $('#t-focus').hidden = t.g === 'roles'; this.recall();
   }
   tick() { // keep the names on their pearls
     const S = this.S, m = this.map, u = m.lu.uDraw; if (u.value < 1.3) u.value = this.calm ? 1.4 : Math.min(1.4, u.value + (this.last ? Math.min(.05, S.t - this.last) : 0) * .55); this.last = S.t;
