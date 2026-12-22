@@ -79,6 +79,11 @@ export function ways(study, recall, goalId, now = today()) {
   out.gone = null; if (out.drop) { const left = reach({ ...g, skip: [...(g.skip || []), ...out.drop] }, recall); out.gone = plan.ids.filter(id => !left.has(id)); } // leaving one out also removes what only led to it
   out.date = plan.finish < '9999' ? add(plan.finish, 1) : null; return out;
 }
+// Leave topics out, or put them all back with an empty list. Progress is counted again from what you have already explained.
+export function leaveOut(study, recall, goalId, ids) { const g = study.goals.find(x => x.id === goalId); g.skip = ids.length ? [...new Set([...(g.skip || []), ...ids])] : []; return settle(g, recall); }
+export function putBack(study, recall, goalId, id) { const g = study.goals.find(x => x.id === goalId); g.skip = g.skip.filter(x => x !== id); return settle(g, recall); }
+export function settle(g, recall) { g.base = [...new Set([...(g.base || []).filter(id => recall[id] === 2), ...routeOf(g, recall)])]; return g; }
+
 // --- what you did
 const forgetTime = (s, id) => { for (const k of ['spent', 'parts', 'size']) delete s[k][id]; };
 const log = (s, now, m) => { s.log[now] = (s.log[now] || 0) + m; const k = Object.keys(s.log).sort(); while (k.length > 120) delete s.log[k.shift()]; };
