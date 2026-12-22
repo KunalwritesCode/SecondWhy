@@ -64,7 +64,7 @@ export function buildStudy({ say, explain, topic, showRoute, changed }) {
   }
   $('#s-back').onclick = () => { title('W', 'hat do you want to explain?'); lead.textContent = 'Pick a goal. You get a route through the map, and one thing to do each day.'; screen('form'); top(); };
   function save() {
-    const s = store.study() || S.blank(); s.days = days; s.mins = mins; s.goals = [...s.goals.filter(g => g.id !== draft.id), S.settle(draft, store.recalls())]; store.setStudy(s); draft = editing = null; short = false; changed(); draw(true); top(); say('Your route is ready');
+    const s = store.study() || { ...S.blank(), again: store.solidDue() }; s.days = days; s.mins = mins; s.goals = [...s.goals.filter(g => g.id !== draft.id), S.settle(draft, store.recalls())]; store.setStudy(s); draft = editing = null; short = false; changed(); draw(true); top(); say('Your route is ready');
   }
 
   // --- 3. today
@@ -72,7 +72,7 @@ export function buildStudy({ say, explain, topic, showRoute, changed }) {
   function go(id) { let was = null; explain({ questions: [{ ...generic(byId[id]), id: 'study-' + id, about: byId[id].is }], done: (q, v) => { // if you try again, only the last try counts
     if (was) { store.setStudy(JSON.parse(was.s)); store.setRecall(id, was.r, true); } else was = { s: JSON.stringify(store.study()), r: store.recall(id) }; return finish(id, v); } }); }
   function finish(id, v) { // called once the room has a verdict
-    const s = store.study(), back = store.recall(id) === 2, due = S.explained(s, store.recalls(), id, v); store.setRecall(id, v === 'solid' ? 2 : v === 'shaky' || back ? 1 : 0, true); store.setStudy(s); changed();
+    const s = store.study(), back = store.recall(id) === 2, due = S.explained(s, store.recalls(), id, v); store.setRecall(id, v === 'solid' ? 2 : v === 'shaky' || back ? 1 : 0, true); store.setStudy(s); store.comesBack(id); changed();
     const now = S.today(), p = plan(), again = p.days.find(d => d.items.some(i => i.id === id && i.kind === 'learn')); return v === 'solid' ? due ? `It’s solid on your map now. It comes back ${when(due, now)}, just to check.` : 'It has held up every time, so it won’t come back.' : again ? again.d === now ? 'It stays on today’s list.' : `It’s first on your list ${when(again.d, now)}, for a shorter go.` : 'It’s marked shaky on your map.';
   }
   function card(p) {

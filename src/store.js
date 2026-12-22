@@ -25,8 +25,11 @@ export const setDone = (role, id) => { data.done[role + ':' + id] = 1; save(); }
 export const clearRole = role => { for (const k in data.done) if (k.startsWith(role + ':')) delete data.done[k]; save(); };
 export const recall = id => data.recall[id] || 0; // 0 not yet, 1 shaky, 2 can explain it
 export const recalls = () => data.recall;
-export const setRecall = (id, v, quiet) => { data.recall[id] = v; if (data.study && !quiet) recalled(data.study, id, v); save(); }; // quiet: you said so while setting a goal, so it won't come back for review
-export const study = () => data.study, setStudy = s => { data.study = s; save(); };
+export const setRecall = (id, v, quiet) => { data.recall[id] = v; if (data.study && !quiet) { recalled(data.study, id, v); comesBack(id); } save(); }; // quiet: you said so while setting a goal, so it won't come back for review
+export const study = () => data.study, setStudy = s => { data.study = s; const f = focus(); for (const id in s.again) f.due = { ...f.due, [id]: { ...s.again[id] } }; save(); };
+// The study plan and the Focus room share one answer to "when is this due again".
+export const comesBack = id => { const a = data.study?.again[id], f = focus(); f.due = { ...f.due, [id]: a ? { ...a } : nextDue(f.due[id], data.recall[id]) }; save(); };
+export const solidDue = () => Object.fromEntries(Object.entries(focus().due).filter(([id, d]) => data.recall[id] === 2 && d.wins > 0).map(([id, d]) => [id, { ...d }]));
 // The Focus room: your sessions, when each topic is due again, your settings and your place in a book.
 const FOCUS = { log: [], due: {}, place: null, min: 25, vibe: 'rain', vol: .6, slot: { at: 0, s: null } };
 export const focus = () => data.focus = { ...FOCUS, ...data.focus };
