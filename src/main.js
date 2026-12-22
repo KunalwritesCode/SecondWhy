@@ -56,14 +56,14 @@ function title(text, y, size, time = 1.5) {
 const ask = () => TITLES.ask[S.port ? 1 : 0];
 
 function open() {
-  el.load.classList.add('gone'); state = 'intro'; asked = 0; show(el.skip, true);
+  el.load.classList.add('gone'); state = 'intro'; asked = 0; show(el.nav, true); mark('home');
   gsap.to(P, { petals: 1, duration: T(2.5) }); title(TITLES.open, .03, S.port ? .24 : .42, 1.9); say('You studied it.');
   early = gsap.delayedCall(calm ? 1.2 : 3.1, arrive);
 }
 function arrive() {
   if (state !== 'intro') return; state = 'arrive'; early?.kill(); title(ask(), ...spot(), 1.7); say('Can you explain it?');
   gsap.to(P, { mist: .06, duration: T(2.6), ease: 'power2.inOut' }); gsap.to(P, { intro: 1, duration: T(2.8), ease: 'power3.out', delay: T(.35) });
-  gsap.delayedCall(T(1.9), () => { state = 'gap'; show(el.hold, true); show(el.hint, true); });
+  gsap.delayedCall(T(1.9), () => { if (state !== 'arrive') return; state = 'gap'; show(el.hold, true); show(el.hint, true); });
 }
 
 function tick(dt) {
@@ -187,7 +187,7 @@ const setHash = h => { if (location.hash !== h) history.replaceState(null, '', h
 function route() {
   const h = location.hash.slice(1); if (h === 'library') library(); else if (h === 'study') toStudy(); else if (h === 'yours') toYours(); else if (h === 'focus') toDesk(); else if (h === 'listen' || h === 'week') { desk.sheet(h); openSheet($('#' + h), h); } else if (h === 'map') toMap(); else if (h.startsWith('topic-')) toMap(h.slice(6)); else if (h === 'practice') practice();
 }
-function hideHands() { room?.shut(); desk?.close(); Object.assign(P, { disc: 0, dusk: 0 }); [el.hold, el.hint, el.skip, el.hits, el.bar, el.ask, el.card, el.end].forEach(e => show(e, false)); hovered = drag = null; }
+function hideHands() { gsap.killTweensOf([S.bg.f.sA.value, S.bg.f.sB.value]); room?.shut(); desk?.close(); Object.assign(P, { disc: 0, dusk: 0 }); [el.hold, el.hint, el.skip, el.hits, el.bar, el.ask, el.card, el.end].forEach(e => show(e, false)); hovered = drag = null; }
 const busy = () => ['snap', 'swap', 'crack', 'mend', 'fly', 'load'].includes(state);
 function enterMap(topic, set) {
   S.mode = 'map'; state = 'map'; show(el.nav, true); mark('map'); el.skip.classList.remove('on'); [S.bg.f.sA.value, S.bg.f.sB.value].forEach(v => { v.x = 0; });
