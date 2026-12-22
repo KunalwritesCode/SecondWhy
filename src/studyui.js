@@ -16,7 +16,7 @@ const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`, listed = a => a.lengt
 const btn = (text, onclick, cls = 'pill') => el('button', { type: 'button', className: cls, textContent: text, onclick });
 const KINDS = [['r-fde', 'FDE interviews'], ['r-aiml', 'AI/ML engineer interviews'], ['r-evals', 'Evals interviews']], DAYS = [[1, 'Mon', 'Monday'], [2, 'Tue', 'Tuesday'], [3, 'Wed', 'Wednesday'], [4, 'Thu', 'Thursday'], [5, 'Fri', 'Friday'], [6, 'Sat', 'Saturday'], [0, 'Sun', 'Sunday']];
 
-export function buildStudy({ say, explain, changed }) {
+export function buildStudy({ say, explain, topic, changed }) {
   const root = $('#study'), form = $('#s-form'), check = $('#s-check'), view = $('#s-view'), head = $('#s-head h2'), lead = $('#s-lead'), err = $('#s-err'), own = $('#s-own'), words = $('#s-words'), date = $('#s-date');
   let kind = '', picked = new Set(), offered = [], days, mins, editing = null, draft = null, shown = '', short = false;
   const plan = () => { const s = store.study(); return s && S.schedule(s, store.recalls()); };
@@ -105,6 +105,7 @@ export function buildStudy({ say, explain, changed }) {
     screen('view'); $('#s-when').textContent = nice(now, { weekday: 'long', day: 'numeric', month: 'long' }); const t = away ? 'Welcome back.' : p.state === 'go' ? (s.log[now] ? 'One more thing.' : 'One thing today.') : p.state === 'done' ? 'Done for today.' : p.state === 'rest' ? 'Rest today.' : 'You can explain all of it.'; title(t[0], t.slice(1));
     lead.textContent = (away ? 'Nothing is late. I moved everything along, starting from today. ' : '') + (near.ids.length ? `${near.goal.title}${near.left > 0 ? `, ${plural(near.left, 'day')} to go` : ''}. ${near.done ? `${near.done} of ${near.all.length} topics explained.` : `${plural(near.all.length, 'topic')} to explain.`}${near.late || near.finish === '9999' ? '' : ` You’d finish ${nice(near.finish)}.`}` : 'Say each one again when it comes back, so it stays that way.');
     card(p); fit(p);
+    const r = store.recalls(), order = [...total.filter(id => !p.order.includes(id)), ...p.order]; $('#s-pearls').replaceChildren(...order.map(id => { const st = !p.order.includes(id) ? 2 : r[id] === 1 ? 1 : 0, b = el('button', { type: 'button', className: ['', 'shaky', 'solid'][st] + (id === p.steps[0]?.id ? ' now' : ''), onclick: () => topic(id), title: name(id) }); b.setAttribute('aria-label', `${name(id)}, ${['not yet', 'shaky', 'explained'][st]}${id === p.steps[0]?.id ? ', today' : ''}`); return b; })); $('#s-count').textContent = `${done} of ${total.length} explained`;
   }
   document.addEventListener('visibilitychange', () => { if (!document.hidden && root.classList.contains('on') && shown === 'view') draw(); }); // the page may have been open overnight
 
