@@ -1,6 +1,7 @@
+import { mergeLog, nextDue } from './focus-core.js';
 // What you have done and what you added. It is saved in this browser and, on claude.ai,
 // in a private space that only your account can read, so it follows you to your phone.
-const KEY = 'second-why-1', blank = () => ({ at: 0, done: {}, recall: {}, docs: null, plan: null });
+const KEY = 'second-why-1', blank = () => ({ at: 0, done: {}, recall: {}, docs: null, plan: null, focus: null });
 let data = blank(), ref = null, timer = 0, writing = false, again = false;
 try { data = { ...blank(), ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch { }
 const local = () => { try { localStorage.setItem(KEY, JSON.stringify(data)); } catch { } };
@@ -23,6 +24,14 @@ export const setDone = (role, id) => { data.done[role + ':' + id] = 1; save(); }
 export const clearRole = role => { for (const k in data.done) if (k.startsWith(role + ':')) delete data.done[k]; save(); };
 export const recall = id => data.recall[id] || 0; // 0 not yet, 1 shaky, 2 can explain it
 export const setRecall = (id, v) => { data.recall[id] = v; save(); };
+// The Focus room: your sessions, when each topic is due again, your settings and your place in a book.
+const FOCUS = { log: [], due: {}, place: null, min: 25, vibe: 'rain', vol: .6, slot: { at: 0, s: null } };
+export const focus = () => data.focus = { ...FOCUS, ...data.focus };
+export const setFocus = more => { Object.assign(focus(), more); save(); };
+export function addSessions(list) { // new ones only, oldest first, so the latest answer wins
+  const f = focus(), known = new Set(f.log.map(e => e.id)), fresh = list.filter(e => !known.has(e.id)).sort((a, b) => a.at - b.at); if (!fresh.length) return 0;
+  const due = { ...f.due }; for (const e of fresh) { data.recall[e.t] = e.r; due[e.t] = nextDue(due[e.t], e.r, e.at); } setFocus({ log: mergeLog(f.log, fresh), due }); return fresh.length;
+}
 export const docs = () => data.docs, plan = () => data.plan;
 export const setPlan = (docs, plan) => { data.docs = docs; data.plan = plan; save(); };
 export const touch = () => save(); // after changing the plan in place
