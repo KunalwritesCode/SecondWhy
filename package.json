@@ -1,1 +1,1 @@
-{"type":"module","private":true,"scripts":{"evals":"node evals/run.mjs"}}
+{"type":"module","private":true,"scripts":{"test":"node --test","evals":"node evals/run.mjs"}}
