@@ -188,6 +188,7 @@ function route() {
   const h = location.hash.slice(1); if (h === 'library') library(); else if (h === 'study') toStudy(); else if (h === 'yours') toYours(); else if (h === 'focus') toDesk(); else if (h === 'listen' || h === 'week') { desk.sheet(h); openSheet($('#' + h), h); } else if (h === 'map') toMap(); else if (h.startsWith('topic-')) toMap(h.slice(6)); else if (h === 'practice') practice();
 }
 function hideHands() { gsap.killTweensOf([S.bg.f.sA.value, S.bg.f.sB.value]); room?.shut(); desk?.close(); Object.assign(P, { disc: 0, dusk: 0 }); [el.hold, el.hint, el.skip, el.hits, el.bar, el.ask, el.card, el.end].forEach(e => show(e, false)); hovered = drag = null; }
+const tidy = () => { if (state === 'focus' || state === 'card') { breaking?.kill(); S.tiles.forEach(t => { if (t.u.uT.value > 0) t.reset(); t.dim = t.focus = 0; }); cur = null; } }; // put a picked or cracked glass away
 const busy = () => ['snap', 'swap', 'crack', 'mend', 'fly', 'load'].includes(state);
 function enterMap(topic, set) {
   S.mode = 'map'; state = 'map'; show(el.nav, true); mark('map'); el.skip.classList.remove('on'); [S.bg.f.sA.value, S.bg.f.sB.value].forEach(v => { v.x = 0; });
@@ -198,7 +199,7 @@ function toMap(topic, set) {
   if (state === 'map' && !frozen) return ui.go(topic);
   if (busy()) return; closeSheet(); early?.kill();
   if (S.mode === 'map') { state = 'map'; mark('map'); ui.show(true); return set ? lit(set) : ui.go(topic); }
-  hideHands(); if (state === 'focus' || state === 'card') { breaking?.kill(); S.tiles.forEach(t => { if (t.u.uT.value > 0) { t.reset(); } t.dim = t.focus = 0; }); cur = null; }
+  hideHands(); tidy();
   document.body.classList.remove('night'); P.dark = 0; mark('map'); setHash(topic ? '#topic-' + topic : '#map');
   if (!met || calm || far) { far = 0; gsap.killTweensOf(P); Object.assign(P, { petals: 1, white: 0, fly: 0 }); return enterMap(topic, set); }
   // fly between the fingertips, through the light, and out over the map
@@ -209,7 +210,7 @@ function toMap(topic, set) {
 }
 function practice() {
   if (busy()) return; closeSheet(); if (S.mode !== 'map' && (state === 'orbit' || !met && ['intro', 'arrive', 'gap', 'hold'].includes(state))) { mark('practice'); return setHash(''); }
-  state = 'swap'; far = 0; mark('practice'); setHash(''); ui.show(false); hideHands();
+  tidy(); state = 'swap'; far = 0; mark('practice'); setHash(''); ui.show(false); hideHands();
   gsap.timeline().to(P, { white: 1, duration: T(.6), ease: 'power2.in' }).add(() => {
     S.mode = 'hands'; gsap.killTweensOf(P); Object.assign(P, { fly: 0, back: 0, ring: 1, shake: 0, flare: 0, dark: 0, white: 1 });
     if (met) { Object.assign(P, { mist: .06, intro: 1, hold: 1, shut: 1, touch: 1 }); S.tiles.forEach(t => { t.pop = 0; }); dress(); popIn(); gsap.to(P, { white: 0, duration: T(1.4) }); }
@@ -219,7 +220,7 @@ function practice() {
 // The library, "Study" and "Yours" are sheets over a still picture of the valley.
 function openSheet(node, name) {
   if (busy() || (sheet === node && frozen)) return; early?.kill(); if (frozen) show(sheet, false);
-  else if (S.mode === 'map') { before = 'map'; ui.show(false); } else { if (state === 'room' || S.mode === 'valley') far = 1; before = S.mode === 'valley' ? 'desk' : 'practice'; hideHands(); if (state === 'focus' || state === 'card') { breaking?.kill(); S.tiles.forEach(t => { if (t.u.uT.value > 0) t.reset(); t.dim = t.focus = 0; }); cur = null; } }
+  else if (S.mode === 'map') { before = 'map'; ui.show(false); } else { if (state === 'room' || S.mode === 'valley') far = 1; before = S.mode === 'valley' ? 'desk' : 'practice'; hideHands(); tidy(); }
   sheet = node; state = 'sheet'; mark(name === 'listen' || name === 'week' ? 'focus' : name); show(el.nav, true); show(el.skip, false); setHash('#' + name); show(node, true); document.body.classList.remove('night');
   if (!frozen) { S.bg.f.sA.value.x = S.bg.f.sB.value.x = 0; gsap.killTweensOf(P); Object.assign(P, { dark: 0, mist: .30, white: 0, flare: 0, petals: 1 }); S.map.group.visible = S.root.visible = S.petals.visible = false; S.bg.u.uMist.value = .3; S.bg.u.uDark.value = S.bg.u.uDisc.value = S.bg.u.uDusk.value = 0; S.bg.f.uWhite.value = 0; S.tiles.forEach(t => { t.group.visible = false; }); S.glow.visible = S.flies.visible = false; S.render(); frozen = true; }
   node.scrollTop = 0; const h = [...node.querySelectorAll('h2')].find(x => x.offsetParent); h?.focus({ preventScroll: true });
@@ -232,7 +233,7 @@ function toStudy(keep) { if (!keep) study.draw(); openSheet(study.root, 'study')
 // --- the Focus room: only the valley, with the sun as the clock
 function toDesk(topic, min) {
   if (busy()) return; closeSheet(); if (state === 'desk') return desk.open(topic, min); early?.kill(); ui.show(false);
-  if (state === 'focus' || state === 'card') { breaking?.kill(); S.tiles.forEach(t => { if (t.u.uT.value > 0) t.reset(); t.dim = t.focus = 0; }); cur = null; }
+  tidy();
   state = 'swap'; hideHands(); show(el.nav, true); el.skip.classList.remove('on'); mark('focus'); setHash('#focus'); far = 1;
   gsap.timeline().to(P, { white: 1, duration: T(.45), ease: 'power2.in' }).add(() => {
     S.mode = 'valley'; gsap.killTweensOf(P); S.bg.f.sA.value.x = S.bg.f.sB.value.x = 0; S.tiles.forEach(t => { t.pop = 0; });
