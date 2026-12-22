@@ -1,7 +1,8 @@
-import { mergeLog, nextDue } from './focus-core.js';
 // What you have done and what you added. It is saved in this browser and, on claude.ai,
 // in a private space that only your account can read, so it follows you to your phone.
-const KEY = 'second-why-1', blank = () => ({ at: 0, done: {}, recall: {}, docs: null, plan: null, focus: null });
+import { recalled } from './study.js';
+import { mergeLog, nextDue } from './focus-core.js';
+const KEY = 'second-why-1', blank = () => ({ at: 0, done: {}, recall: {}, docs: null, plan: null, focus: null, study: null });
 let data = blank(), ref = null, timer = 0, writing = false, again = false;
 try { data = { ...blank(), ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch { }
 const local = () => { try { localStorage.setItem(KEY, JSON.stringify(data)); } catch { } };
@@ -23,7 +24,9 @@ export const isDone = (role, id) => !!data.done[role + ':' + id];
 export const setDone = (role, id) => { data.done[role + ':' + id] = 1; save(); };
 export const clearRole = role => { for (const k in data.done) if (k.startsWith(role + ':')) delete data.done[k]; save(); };
 export const recall = id => data.recall[id] || 0; // 0 not yet, 1 shaky, 2 can explain it
-export const setRecall = (id, v) => { data.recall[id] = v; save(); };
+export const recalls = () => data.recall;
+export const setRecall = (id, v, quiet) => { data.recall[id] = v; if (data.study && !quiet) recalled(data.study, id, v); save(); }; // quiet: you said so while setting a goal, so it won't come back for review
+export const study = () => data.study, setStudy = s => { data.study = s; save(); };
 // The Focus room: your sessions, when each topic is due again, your settings and your place in a book.
 const FOCUS = { log: [], due: {}, place: null, min: 25, vibe: 'rain', vol: .6, slot: { at: 0, s: null } };
 export const focus = () => data.focus = { ...FOCUS, ...data.focus };
