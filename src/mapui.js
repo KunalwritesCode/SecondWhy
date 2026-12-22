@@ -17,7 +17,7 @@ export class MapUi {
     this.groupBtns = GROUPS.map(g => { const b = el('button', { type: 'button', className: 'g', onclick: () => this.go(null, g.id), onpointerenter: e => { if (e.pointerType === 'mouse' && !this.group && !this.path) this.map.lightGroup(g.id); }, onpointerleave: () => { if (!this.group && !this.path) this.map.light(null); } }, el('b', { textContent: g.name }), el('span', { textContent: g.say })); b.onfocus = b.onpointerenter.bind(null, { pointerType: 'mouse' }); this.box.append(b); return b; });
     this.topicBtns = TOPICS.map(t => { const b = el('button', { type: 'button', className: 't', textContent: t.name, onclick: () => this.go(t.id), onpointerenter: () => { this.map.over = t.id; if (!this.path && !this.topic) this.map.light(t.id); }, onpointerleave: () => { this.map.over = null; if (!this.path && !this.topic) this.map.light(null); } }); this.box.append(b); return b; });
     $('#t-close').onclick = () => this.back(); $('#t-path').onclick = () => this.showPath(this.path ? null : this.topic);
-    $('#whole').onclick = () => this.path ? this.showPath(null) : this.go(null, null); $('#prev').onclick = () => this.step(-1); $('#nextg').onclick = () => this.step(1);
+    $('#whole').onclick = () => this.path ? this.showPath(null) : this.go(null, null); $('#myroute').onclick = () => this.showRoute(); $('#prev').onclick = () => this.step(-1); $('#nextg').onclick = () => this.step(1);
     $('#t-recall').replaceChildren(...STATES.map((s, v) => el('button', { type: 'button', textContent: s, onclick: () => { store.setRecall(this.topic, v); if (v) this.sfx.mend(v); this.recall(); this.say(byId[this.topic].name + ': ' + s); } })));
   }
   enter(topic) { this.map.lu.uDraw.value = this.calm ? 1 : 0; this.t0 = performance.now(); this.show(true); this.group = this.topic = this.path = null; show(this.panel, false); this.map.light(null); this.frame(true); if (!this.calm) this.map.view.h *= .45; if (topic) this.go(topic); else this.refresh(); }
@@ -35,6 +35,11 @@ export class MapUi {
   showSet(ids, title) {
     this.topic = null; this.group = null; this.path = 'set'; this.title = title; this.near = new Set(ids); this.up = {}; this.settle = 1.6; this.map.focus = null; this.map.sel = null; this.map.light(null, new Set(ids)); show(this.panel, false); history.replaceState(null, '', '#map'); this.refresh(); this.frame(); this.say(title);
   }
+  // Your study route: every pearl on it lit, the next few named and numbered, today's with a gold ring.
+  showRoute() {
+    const r = this.study.route(); if (!r) return; this.topic = this.group = null; this.path = 'route'; this.title = r.text; const next = [r.now, ...r.order.filter(id => id !== r.now)].filter(Boolean).slice(0, innerWidth <= 760 ? 5 : r.order.length < 13 ? 12 : 7); this.near = new Set([...(next.length ? next : r.all), ...(innerWidth <= 760 && r.order.length > 5 ? [] : r.ends)]); this.nums = Object.fromEntries(next.map((id, i) => [id, i + 1])); this.all = new Set([...r.all, ...r.ends]);
+    this.up = {}; this.settle = 1.6; this.map.focus = this.map.sel = null; this.map.light(null, this.all); show(this.panel, false); history.replaceState(null, '', '#map'); this.refresh(); this.frame(); this.say(`Your route. ${r.text}. Next: ${next.map(id => byId[id].name).join(', ')}.`);
+  }
   showPath(id) {
     this.path = id; if (id) { const role = byId[id].g === 'roles', set = pathTo(id, role ? 1 : 9); this.near = pathTo(id, role ? 1 : 2); this.up = {}; this.settle = 1.6; this.map.focus = null; this.map.light(id, set); this.say(set.size - 1 + (set.size === 2 ? ' topic leads to ' : ' topics lead to ') + byId[id].name); } else { if (this.path === null) this.title = ''; this.map.focus = this.group; this.map.light(this.topic); }
     if (innerWidth <= 760) show(this.panel, !id); this.refresh(); this.frame();
@@ -42,14 +47,15 @@ export class MapUi {
   frame(now) { // leave room for the header, the bar and the panel
     const w = innerWidth, h = innerHeight, small = w <= 760, r = { l: small ? 4 : 20, t: small ? 64 : 70, r: w - (small ? 4 : 20), b: h - 84 };
     if (this.topic && !(this.path && small)) { if (small) r.b = h * .43; else r.r = w - this.panel.offsetWidth - 40; }
-    const m = this.map; m.frame(this.path ? m.boxOf(this.near) : this.group ? m.boxGroup(this.group) : m.boxAll(), r, w, h, now);
+    const m = this.map; m.frame(this.path === 'route' ? m.boxOf(small ? this.near : this.all) : this.path ? m.boxOf(this.near) : this.group ? m.boxGroup(this.group) : m.boxAll(), r, w, h, now);
   }
   refresh() {
+    const r = this.study?.route(), set = this.path === 'set' || this.path === 'route'; this.map.now = r?.now || null; $('#myroute').hidden = !r || !!this.path || !!this.group;
     const ready = TOPICS.filter(t => t.g !== 'roles'), n = ready.filter(t => store.recall(t.id) === 2).length, i = GROUPS.findIndex(g => g.id === this.group);
-    this.dock.classList.toggle('in', !!this.group); $('#d-text').textContent = this.path === 'set' ? this.title : this.path ? 'What leads to ' + byId[this.path].name : this.group ? group(this.group).name : n ? `${n} of ${ready.length} you can explain` : 'Pick a group';
-    $('#t-path').textContent = this.path ? 'Back to the group' : 'Show what leads here'; $('#whole').textContent = this.path === 'set' ? 'Whole map' : this.path ? 'Back' : 'Whole map'; this.dock.classList.toggle('path', !!this.path); this.box.classList.toggle('picked', !!this.topic); this.dock.classList.toggle('side', !!this.topic); if (this.box.classList.contains('on')) show(this.dock, !(innerWidth <= 760 && this.topic && !this.path)); $('#prev').disabled = $('#nextg').disabled = i < 0;
+    this.dock.classList.toggle('in', !!this.group); $('#d-text').textContent = set ? this.title : this.path ? 'What leads to ' + byId[this.path].name : this.group ? group(this.group).name : n ? `${n} of ${ready.length} you can explain` : 'Pick a group';
+    $('#t-path').textContent = this.path ? 'Back to the group' : 'Show what leads here'; $('#whole').textContent = set ? 'Whole map' : this.path ? 'Back' : 'Whole map'; this.dock.classList.toggle('path', !!this.path); this.box.classList.toggle('picked', !!this.topic); this.dock.classList.toggle('side', !!this.topic); if (this.box.classList.contains('on')) show(this.dock, !(innerWidth <= 760 && this.topic && !this.path)); $('#prev').disabled = $('#nextg').disabled = i < 0;
     this.groupBtns.forEach((b, k) => { b.disabled = !!this.group || !!this.path; b.classList.toggle('head', this.group === GROUPS[k].id && !this.path); b.classList.toggle('off', !!this.path || (!!this.group && this.group !== GROUPS[k].id)); });
-    this.topicBtns.forEach((b, k) => { const t = TOPICS[k], v = this.path ? this.near.has(t.id) : this.group ? this.group === t.g : t.g === 'roles'; b.classList.toggle('on', v); b.classList.toggle('late', !this.group && !this.path); b.classList.toggle('sel', t.id === (this.path || this.topic)); b.disabled = !v; b.setAttribute('aria-label', t.name + ', ' + STATES[store.recall(t.id)].toLowerCase()); });
+    this.topicBtns.forEach((b, k) => { const t = TOPICS[k], v = this.path ? this.near.has(t.id) : this.group ? this.group === t.g : t.g === 'roles' || t.id === r?.now; b.classList.toggle('on', v); const tag = t.id === r?.now && r.today ? 'Today' : this.path === 'route' ? this.nums[t.id] : ''; b.classList.toggle('only', !this.path && !this.group && t.g !== 'roles'); tag ? b.dataset.n = tag : delete b.dataset.n; b.classList.toggle('today', t.id === r?.now); b.classList.toggle('late', !this.group && !this.path); b.classList.toggle('sel', t.id === (this.path || this.topic)); b.disabled = !v; b.setAttribute('aria-label', t.name + ', ' + STATES[store.recall(t.id)].toLowerCase()); });
   }
   recall() { const v = store.recall(this.topic); [...$('#t-recall').children].forEach((b, i) => b.setAttribute('aria-pressed', i === v)); this.refresh(); }
   fill(t) {

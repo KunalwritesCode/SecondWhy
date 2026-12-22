@@ -33,8 +33,8 @@ async function boot() {
   S.update(0); S.render(); addEventListener('resize', () => S.resize());
   if (window.SW_DEBUG) { gsap.ticker.remove(gsap.updateRoot); let t = 0; window.SW = { S, P, get state() { return state; }, step(sec) { for (let k = 0; k < sec * 30; k++) { t += 1 / 30; gsap.updateRoot(t); tick(1 / 30); } S.render(); } }; window.ready = 1; }
   else { let last = performance.now(); requestAnimationFrame(function f(n) { if (frozen) { last = n; return requestAnimationFrame(f); } const slowly = state === 'desk' && desk.still; if (slowly && n - last < 60) return requestAnimationFrame(f); const dt = Math.min(.07, (n - last) / 1000), raw = n - last; last = n; tick(dt); S.render(); if (!slowly) quality(raw); requestAnimationFrame(f); }); }
-  study = buildStudy({ say, topic: id => toMap(id), explain: s => toRoom([s.questions[0].id], s), changed: () => { if (S.mode === 'map') ui.refresh(); } });
-  ui = new MapUi({ S, calm, say, sfx, onPractice: practice });
+  study = buildStudy({ say, topic: id => toMap(id), explain: s => toRoom([s.questions[0].id], s), showRoute: () => toMap(null, 'route'), changed: () => { if (S.mode === 'map') ui.refresh(); } });
+  ui = new MapUi({ S, calm, say, sfx, study, onPractice: practice });
   addEventListener('resize', () => ui.resize()); addEventListener('hashchange', route);
   yours = buildYours({ say, topic: id => toMap(id), start: ids => toRoom(ids), showPath: ids => toMap(null, ids), onGlass: () => glass(), onStudy: () => { study.start('job'); toStudy(true); }, changed: roleButtons });
   room = buildRoom({ say, sfx, close: () => session ? toStudy() : toYours(), thinking, nearer, finish: endRoom });
@@ -191,12 +191,13 @@ function hideHands() { room?.shut(); desk?.close(); Object.assign(P, { disc: 0, 
 const busy = () => ['snap', 'swap', 'crack', 'mend', 'fly', 'load'].includes(state);
 function enterMap(topic, set) {
   S.mode = 'map'; state = 'map'; show(el.nav, true); mark('map'); el.skip.classList.remove('on'); [S.bg.f.sA.value, S.bg.f.sB.value].forEach(v => { v.x = 0; });
-  gsap.to(P, { mist: .30, duration: T(1) }); ui.enter(topic); if (set) ui.showSet(set, 'Your plan on the map'); else say('Topic map. Eight groups, from maths to roles.');
+  gsap.to(P, { mist: .30, duration: T(1) }); ui.enter(topic); if (set) lit(set); else say('Topic map. Eight groups, from maths to roles.');
 }
+const lit = set => set === 'route' ? ui.showRoute() : ui.showSet(set, 'Your plan on the map');
 function toMap(topic, set) {
   if (state === 'map' && !frozen) return ui.go(topic);
   if (busy()) return; closeSheet(); early?.kill();
-  if (S.mode === 'map') { state = 'map'; mark('map'); ui.show(true); return set ? ui.showSet(set, 'Your plan on the map') : ui.go(topic); }
+  if (S.mode === 'map') { state = 'map'; mark('map'); ui.show(true); return set ? lit(set) : ui.go(topic); }
   hideHands(); if (state === 'focus' || state === 'card') { breaking?.kill(); S.tiles.forEach(t => { if (t.u.uT.value > 0) { t.reset(); } t.dim = t.focus = 0; }); cur = null; }
   document.body.classList.remove('night'); P.dark = 0; mark('map'); setHash(topic ? '#topic-' + topic : '#map');
   if (!met || calm || far) { far = 0; gsap.killTweensOf(P); Object.assign(P, { petals: 1, white: 0, fly: 0 }); return enterMap(topic, set); }

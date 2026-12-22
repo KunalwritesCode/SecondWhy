@@ -125,7 +125,7 @@ body.plain #list{display:grid;gap:10px;max-width:760px;margin:96px auto 40px;pad
 [hidden]{display:none!important}
 </style>
 <div id="map" inert role="group" aria-label="Topic map"></div>
-<div class="f" id="dock" inert><button id="prev" type="button" aria-label="Previous group"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.5 4 6.5 10l6 6"/></svg></button><span id="d-text">Pick a group</span><button id="nextg" type="button" aria-label="Next group"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7.500 4 6 6-6 6"/></svg></button><button id="whole" type="button">Whole map</button></div>
+<div class="f" id="dock" inert><button id="prev" type="button" aria-label="Previous group"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.5 4 6.5 10l6 6"/></svg></button><span id="d-text">Pick a group</span><button id="myroute" type="button" hidden>My route</button><button id="nextg" type="button" aria-label="Next group"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7.500 4 6 6-6 6"/></svg></button><button id="whole" type="button">Whole map</button></div>
 <aside class="f" id="topic" inert aria-labelledby="t-name">
   <button id="t-close" type="button" aria-label="Close topic"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m4 4 12 12M16 4 4 16"/></svg></button>
   <p id="t-group"></p><h2 id="t-name" tabindex="-1"></h2><p id="t-is"></p>
@@ -193,7 +193,7 @@ body.plain #list{display:grid;gap:10px;max-width:760px;margin:96px auto 40px;pad
   <div id="s-view" hidden>
     <div id="s-card"></div>
     <div id="s-fit" hidden></div>
-    <section><h3 class="big">Your route</h3><div id="s-pearls" role="group" aria-label="Topics on your route"></div><div class="row left"><span id="s-count"></span></div></section>
+    <section><h3 class="big">Your route</h3><div id="s-pearls" role="group" aria-label="Topics on your route"></div><div class="row left"><button class="pill dark" id="s-route" type="button">See it on the map</button><span id="s-count"></span></div></section>
     <section id="s-soon"><h3 class="big">The next few days</h3><ul id="s-ahead"></ul><p class="sub" id="s-far"></p></section>
     <section><h3 class="big">Your goals</h3><ul id="s-goals"></ul><p class="sub" id="s-time"></p><button class="pill" id="s-add" type="button">Add another goal</button></section>
   </div>
