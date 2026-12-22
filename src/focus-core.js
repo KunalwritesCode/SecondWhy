@@ -33,11 +33,12 @@ export const entry = (s, { recall, focus = 0, text = '' }, now = Date.now()) => 
 export function nextDue(prev, recall, now = Date.now()) { const wins = recall === 2 ? (prev?.wins || 0) + 1 : 0; return { wins, due: dayKey(now, wins ? [3, 7, 21][Math.min(2, wins - 1)] : 1) }; }
 export const mergeLog = (a, b) => { const by = new Map(); for (const e of [...a, ...b]) by.set(e.id, e); return [...by.values()].sort((x, y) => x.at - y.at).slice(-300); };
 
-// --- one topic to start with. Reviews first, then your interview plan, then shaky ones, then the map in order.
-export function queue({ topics, recall, due = {}, plan = [] }, now = Date.now()) {
+// --- one topic to start with. Today's step in your study plan first, if you have one. Then reviews, then your interview plan, then shaky ones, then the map in order.
+export function queue({ topics, recall, due = {}, plan = [], today = [], planWhy = 'From your interview plan' }, now = Date.now()) {
   const day = dayKey(now), out = [], seen = new Set(), add = (id, why) => { const t = topics.find(x => x.id === id); if (t && t.g !== 'roles' && !seen.has(id)) { seen.add(id); out.push({ ...t, reason: why }); } }, waits = id => due[id] && due[id].due > day;
+  today.forEach(t => add(t.id, t.why));
   Object.entries(due).filter(([, v]) => v.due <= day).sort((a, b) => a[1].due < b[1].due ? -1 : 1).forEach(([id]) => add(id, 'Time to say this one again'));
-  plan.filter(id => recall(id) < 2 && !waits(id)).forEach(id => add(id, 'From your interview plan'));
+  plan.filter(id => recall(id) < 2 && !waits(id)).forEach(id => add(id, planWhy));
   topics.filter(t => recall(t.id) === 1 && !waits(t.id)).forEach(t => add(t.id, 'Shaky last time'));
   topics.filter(t => !recall(t.id) && !waits(t.id)).forEach(t => add(t.id, 'Next on your map'));
   topics.forEach(t => add(t.id, 'You know this one. Keep it warm'));
