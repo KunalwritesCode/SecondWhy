@@ -14,7 +14,7 @@ export const setText = (node, text) => node.replaceChildren(...text.split(/(\S+-
 
 export function buildRoom({ say, sfx, close, thinking, nearer, finish }) {
   const root = $('#room'), box = $('#r-text'), send = $('#r-send'), mic = $('#r-mic'), voice = $('#r-voice'), stuck = $('#r-stuck'), err = $('#r-err'), card = $('#r-card'), ghost = $('#r-ghost');
-  let plan, find, ids, at = 0, q, phase, first, follow, run, results = {}, ear = null, tts = null, hearing = false, aloud = false, hints = 0;
+  let plan, find, papers, topicOnly = null, ids, at = 0, q, phase, first, follow, run, results = {}, ear = null, tts = null, hearing = false, aloud = false, hints = 0;
   // voice, where the browser offers it
   window.claude?.use?.('dictation')?.then(d => { ear = d; if (!d) return; mic.hidden = false;
     d.onPartial(({ text }) => { ghost.textContent = text; }); d.onFinal(({ text }) => { ghost.textContent = ''; box.value = (box.value.trimEnd() + ' ' + text).trimStart(); grow(); keep(); });
@@ -27,11 +27,12 @@ export function buildRoom({ say, sfx, close, thinking, nearer, finish }) {
   const grow = () => { box.style.height = 'auto'; box.style.height = Math.min(box.scrollHeight + 2, innerHeight * .28) + 'px'; }, keep = () => store.draft.set('answer', box.value ? JSON.stringify({ q: q.id + phase, t: box.value }) : '');
   box.oninput = () => { grow(); keep(); err.textContent = ''; }; box.onkeydown = e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); answer(); } };
 
-  function open(which) { plan = store.plan(); find = finder(store.docs()); ids = which; at = 0; results = {}; show(root, true); ask(); }
+  // session: { questions, done(q, verdict) -> when it comes back } checks one map topic. Without it, the room runs your interview plan.
+  function open(which, session) { topicOnly = session || null; plan = session ? { questions: session.questions } : store.plan(); papers = store.docs() || { resume: '', job: '', notes: [] }; find = finder(papers); ids = which; at = 0; results = {}; show(root, true); ask(); }
   function shut() { run?.abort(); run = null; if (hearing) ear?.stop?.().catch(() => { }); tts?.stop?.(); thinking(false); show(root, false); show(card, false); }
   function ask() {
     q = plan.questions.find(x => x.id === ids[at]); phase = 'first'; first = follow = ''; hints = 0; show(card, false); root.classList.remove('second', 'wait', 'judged');
-    $('#r-n').textContent = ids.length > 1 ? `Question ${at + 1} of ${ids.length}` : 'One question'; put(q.q, q.quote ? `From ${FROM[q.from]}: “${q.quote}”` : '');
+    $('#r-n').textContent = topicOnly ? q.label : ids.length > 1 ? `Question ${at + 1} of ${ids.length}` : 'One question'; put(q.q, q.quote ? `From ${FROM[q.from]}: “${q.quote}”` : '');
   }
   function put(text, sub) {
     const h = $('#r-q'); setText(h, text); $('#r-sub').textContent = sub; box.value = ''; err.textContent = ''; $('#r-hint').textContent = ''; stuck.hidden = false; stuck.textContent = 'I’m stuck'; send.textContent = 'Answer'; box.disabled = false;
@@ -56,7 +57,7 @@ Return only JSON: {"heard":"one short sentence naming the most useful thing they
     return { heard: str(r?.heard, 200), follow: str(r?.follow, 200) || q.why };
   }
   async function judge(second, signal) {
-    const docs = store.docs(), r = await ai.askJson(`${base(sources(q.q, first, follow, second))}
+    const docs = papers, r = await ai.askJson(`${base(sources(q.q, first, follow, second))}
 <first_answer>\n${first}\n</first_answer>
 <second_why>${follow}</second_why>
 <second_answer>\n${second}\n</second_answer>
@@ -88,10 +89,10 @@ Judge both answers together. Return only JSON:
     const boxes = q.covers.map(c => { const i = el('input', { type: 'checkbox' }); return [i, el('label', { className: 'tick' }, i, el('span', { textContent: c }))]; }), b = el('button', { type: 'button', className: 'pill dark', textContent: 'That’s everything', onclick: () => { const n = boxes.filter(([i]) => i.checked).length, v = n >= Math.ceil(q.covers.length * .75) ? 'solid' : n >= 2 ? 'shaky' : 'not'; record(v); b.remove(); boxes.forEach(([i]) => { i.disabled = true; }); openCard(v); } });
     $('#r-v').textContent = 'Tick what you said'; $('#r-when').textContent = 'Be honest. Nobody else sees this.'; $('#r-foot').hidden = true; $('#r-body').replaceChildren(el('section', {}, ...boxes.map(x => x[1])), b); root.classList.add('judged'); show(card, true); $('#r-v').focus({ preventScroll: true });
   }
-  function record(v) { mark(q, v); results[q.id] = v; store.touch(); if (q.topic) store.setRecall(q.topic, { solid: 2, shaky: 1, not: 0 }[v]); // colours its pearl on the map
-     store.draft.set('answer', ''); if (v === 'solid') store.setDone('mine' + plan.at, q.id); sfx[v === 'solid' ? 'mend' : 'tick'](at); nearer(v === 'solid' ? 1 : v === 'shaky' ? .6 : .2, true); }
+  function record(v) { if (topicOnly) q.when = topicOnly.done(q, v); else { mark(q, v); store.touch(); if (q.topic) store.setRecall(q.topic, { solid: 2, shaky: 1, not: 0 }[v]); if (v === 'solid') store.setDone('mine' + plan.at, q.id); } results[q.id] = v; // colours its pearl on the map
+     store.draft.set('answer', ''); sfx[v === 'solid' ? 'mend' : 'tick'](at); nearer(v === 'solid' ? 1 : v === 'shaky' ? .6 : .2, true); }
   function openCard(v) {
-    $('#r-v').textContent = TITLE[v]; const d = daysTo(q.due); $('#r-when').textContent = `This one comes back ${d === 1 ? 'tomorrow' : 'in ' + d + ' days'}.`; $('#r-foot').hidden = false; $('#r-next').textContent = at + 1 < ids.length ? 'Next question' : 'Finish'; card.dataset.v = v; card.scrollTop = 0; root.classList.add('judged'); show(card, true); $('#r-v').focus({ preventScroll: true }); say(TITLE[v]);
+    $('#r-v').textContent = TITLE[v]; const d = topicOnly ? 0 : daysTo(q.due); $('#r-when').textContent = topicOnly ? q.when : `This one comes back ${d === 1 ? 'tomorrow' : 'in ' + d + ' days'}.`; $('#r-foot').hidden = false; $('#r-next').textContent = at + 1 < ids.length ? 'Next question' : 'Finish'; card.dataset.v = v; card.scrollTop = 0; root.classList.add('judged'); show(card, true); $('#r-v').focus({ preventScroll: true }); say(TITLE[v]);
   }
   $('#r-again').onclick = () => ask(); $('#r-next').onclick = () => { if (at + 1 < ids.length) { at++; ask(); } else { show(card, false); show(root, false); finish(results); } };
   return { open, shut, root, get size() { return ids?.length || 1; } };
