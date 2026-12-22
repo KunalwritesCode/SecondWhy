@@ -33,7 +33,7 @@ async function boot() {
   S.update(0); S.render(); addEventListener('resize', () => S.resize());
   if (window.SW_DEBUG) { gsap.ticker.remove(gsap.updateRoot); let t = 0; window.SW = { S, P, get state() { return state; }, step(sec) { for (let k = 0; k < sec * 30; k++) { t += 1 / 30; gsap.updateRoot(t); tick(1 / 30); } S.render(); } }; window.ready = 1; }
   else { let last = performance.now(); requestAnimationFrame(function f(n) { if (frozen) { last = n; return requestAnimationFrame(f); } const slowly = state === 'desk' && desk.still; if (slowly && n - last < 60) return requestAnimationFrame(f); const dt = Math.min(.07, (n - last) / 1000), raw = n - last; last = n; tick(dt); S.render(); if (!slowly) quality(raw); requestAnimationFrame(f); }); }
-  study = buildStudy({ say, topic: id => toMap(id), explain: s => toRoom([s.questions[0].id], s), showRoute: () => toMap(null, 'route'), changed: () => { if (S.mode === 'map') ui.refresh(); } });
+  study = buildStudy({ say, topic: id => toMap(id), explain: s => toRoom([s.questions[0].id], s), focus: (id, min) => toDesk(id, min), showRoute: () => toMap(null, 'route'), changed: () => { if (S.mode === 'map') ui.refresh(); } });
   ui = new MapUi({ S, calm, say, sfx, study, onPractice: practice, onStudy: id => { if (id) study.start(/^r-/.test(id) ? id : 'own', [id]); toStudy(!!id); } });
   addEventListener('resize', () => ui.resize()); addEventListener('hashchange', route);
   yours = buildYours({ say, topic: id => toMap(id), start: ids => toRoom(ids), showPath: ids => toMap(null, ids), onGlass: () => glass(), onStudy: () => { study.start('job'); toStudy(true); }, changed: roleButtons });
