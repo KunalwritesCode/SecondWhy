@@ -9,3 +9,8 @@
 @media(max-height:760px) and (max-width:760px){.way span{display:none}.way{padding:10px 16px}}
 @media(max-height:700px) and (min-width:761px){#start p{display:none}#st-ways{margin-top:10px}.way{padding:11px 18px 12px}.way b{font-size:22px}}
 .way.main{background:var(--pine);border-color:rgba(255,255,255,.2);color:var(--mint)}.way.main:hover{background:var(--leaf)}.way.main span{color:var(--mint)}#start.back p{display:none}
+#st-how{display:inline-flex;align-items:center;margin-top:4px}
+/* How it works */
+#how .lead{max-width:62ch}#how-steps{list-style:none;margin:0;padding:0;counter-reset:h;border-top:1px solid #bcd6c9}#how-steps li{counter-increment:h;display:grid;grid-template-columns:56px minmax(0,.8fr) minmax(0,1.6fr);gap:4px 24px;align-items:baseline;padding:20px 0;border-bottom:1px solid #d5e6dd}#how-steps li::before{content:counter(h);font:400 34px/1 var(--serif);color:#C8932B}#how-steps h3{margin:0;font:400 29px/1.1 var(--serif)}#how-steps p{margin:0;line-height:1.5}#how-steps a{color:var(--leaf);font-weight:600;text-underline-offset:4px;text-decoration-color:#a9c4b6}#how-steps a:hover{text-decoration-color:currentColor}
+#how .fine{margin:22px 0 18px}#how .pill{text-decoration:none;font-weight:600;background:var(--mint);color:var(--pine);border-color:transparent;box-shadow:none}#how .pill:hover{background:var(--sage)}#how .pill.dark{background:var(--ink);color:var(--white)}#how .pill.dark:hover{background:#343032}
+@media(max-width:760px){#how-steps li{grid-template-columns:36px minmax(0,1fr)}#how-steps li p{grid-column:2}#how-steps h3{font-size:25px}#how-steps li::before{font-size:28px}#st-how{margin-top:0}}

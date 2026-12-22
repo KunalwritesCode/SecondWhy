@@ -44,7 +44,7 @@ async function boot() {
   desk = buildFocus({ S, P, calm, say, onSheet: name => { desk.sheet(name); openSheet($('#' + name), name); }, onStart: () => { }, steps: () => study.steps(), stopped: () => { if (store.study()?.goals.length) toStudy(); }, changed: () => { if (S.mode === 'map') ui.refresh(); }, tts: () => voice });
   document.querySelectorAll('.sheet .back').forEach(b => { b.onclick = () => toDesk(); }); $('#t-focus').onclick = () => toDesk(ui.topic);
   store.connect(() => { roleButtons(); yours.draw(); study.draw(); progress(); desk.refresh(); });
-  if (/^#(practice|map|library|study|yours|focus|listen|week|topic-)/.test(location.hash)) { el.load.classList.add('gone'); P.mist = .5; P.petals = 1; state = 'ready'; route(); } else open();
+  if (/^#(practice|map|library|study|how|yours|focus|listen|week|topic-)/.test(location.hash)) { el.load.classList.add('gone'); P.mist = .5; P.petals = 1; state = 'ready'; route(); } else open();
 }
 
 // Titles sit in two slots, so one can dissolve while the next sharpens out of the light.
@@ -192,7 +192,7 @@ function restart() { store.clearRole(role.id); resume(role); }
 const mark = v => { el.nav.querySelectorAll('a').forEach(a => a.toggleAttribute('aria-current', a.dataset.v === v)); document.body.dataset.view = v; };
 const setHash = h => { if (location.hash !== h) history.replaceState(null, '', h || location.pathname + location.search); };
 function route() {
-  const h = location.hash.slice(1); if (h === 'library') library(); else if (h === 'study') toStudy(); else if (h === 'yours') toYours(); else if (h === 'focus') toDesk(); else if (h === 'listen' || h === 'week') { desk.sheet(h); openSheet($('#' + h), h); } else if (h === 'map') toMap(); else if (h.startsWith('topic-')) toMap(h.slice(6)); else if (h === 'practice') practice();
+  const h = location.hash.slice(1); if (h === 'library') library(); else if (h === 'study') toStudy(); else if (h === 'how') openSheet($('#how'), 'how'); else if (h === 'yours') toYours(); else if (h === 'focus') toDesk(); else if (h === 'listen' || h === 'week') { desk.sheet(h); openSheet($('#' + h), h); } else if (h === 'map') toMap(); else if (h.startsWith('topic-')) toMap(h.slice(6)); else if (h === 'practice') practice();
 }
 function hideHands() { gsap.killTweensOf([S.bg.f.sA.value, S.bg.f.sB.value]); room?.shut(); desk?.close(); Object.assign(P, { disc: 0, dusk: 0 }); [el.hold, el.hint, start?.root, el.hits, el.bar, el.ask, el.card, el.end].forEach(e => e && show(e, false)); hovered = drag = null; }
 const tidy = () => { if (state === 'focus' || state === 'card') { breaking?.kill(); S.tiles.forEach(t => { if (t.u.uT.value > 0) t.reset(); t.dim = t.focus = 0; }); cur = null; } }; // put a picked or cracked glass away
@@ -306,7 +306,7 @@ function buildUi() {
       b.onpointerenter = e => { if (e.pointerType === 'mouse') hovered = t; }; b.onpointerleave = () => { if (hovered === t) hovered = null; }; b.onfocus = () => { if (b.matches(':focus-visible')) hovered = t; }; b.onblur = () => { if (hovered === t) hovered = null; };
       b.onclick = e => { if (moved) { moved = false; return; } if (state === 'orbit') select(t); else if (state === 'focus' && cur === t) e.detail ? crackIt(e.clientX, e.clientY) : crackIt(); }; el.hits.append(b); }); });
   el.crack.onclick = () => crackIt(); el.back.onclick = unselect; $('#c-close').onclick = closeCard; el.again.onclick = restart; el.see.onclick = () => toMap(); $('#home').onclick = () => { if (state !== 'load') goTo(home); };
-  document.querySelectorAll('a[data-v]').forEach(a => { a.onclick = e => { e.preventDefault(); goTo({ practice, map: () => toMap(), library, study: () => toStudy(), yours: toYours, focus: () => toDesk() }[a.dataset.v]); }; }); el.next.onclick = () => resume(following());
+  document.querySelectorAll('a[data-v]').forEach(a => { a.onclick = e => { e.preventDefault(); goTo({ practice, how: () => openSheet($('#how'), 'how'), map: () => toMap(), library, study: () => toStudy(), yours: toYours, focus: () => toDesk() }[a.dataset.v]); }; }); el.next.onclick = () => resume(following());
   addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (state === 'sheet') before === 'map' ? toMap() : before === 'desk' ? toDesk() : before === 'home' ? home() : practice(); else if (state === 'desk') return; else if (state === 'room') $('#r-leave').click(); else if (state === 'map') ui.back(); else state === 'card' ? closeCard() : unselect(); });
 }
 boot();
