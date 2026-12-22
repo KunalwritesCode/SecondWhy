@@ -215,6 +215,14 @@ function toMap(topic, set) {
     .to(P, { flare: 1.2, duration: 1.0, ease: 'power2.in' }, '<.8').to(P, { white: 1, duration: .75, ease: 'power2.in' }, '-=.75')
     .add(() => { P.flare = 0; P.fly = 0; P.ring = 1; S.tiles.forEach(t => { t.pop = 0; }); enterMap(topic, set); gsap.to(P, { white: 0, duration: 1.5, ease: 'power2.out' }); });
 }
+// Back to the opening screen, from anywhere.
+function home() {
+  if (busy()) return; if (opening()) return; closeSheet(); tidy(); state = 'swap'; far = 0; mark('home'); setHash(''); ui.show(false); hideHands(); show(el.nav, true); document.body.classList.remove('night');
+  gsap.timeline().to(P, { white: 1, duration: T(.5), ease: 'power2.in' }).add(() => {
+    S.mode = 'hands'; gsap.killTweensOf(P); S.tiles.forEach(t => { t.pop = 0; }); S.bg.f.sA.value.x = S.bg.f.sB.value.x = 0;
+    Object.assign(P, { mist: .5, intro: 0, hold: 0, shut: 0, touch: 0, shake: 0, pump: 0, back: 0, fly: 0, flare: 0, ring: 1, burst: 0, dark: 0, dawn: 0, petals: 1, white: 1 }); gsap.to(P, { white: 0, duration: T(1.1) }); asked = 0; el.hint.textContent = 'Hold to try a question'; state = 'intro'; welcome(true); arrive();
+  });
+}
 const opening = () => ['intro', 'arrive', 'gap', 'hold'].includes(state);
 function practice() { // always ends on the six glasses, whether or not you held the button
   if (busy()) return; closeSheet(); if (S.mode !== 'map' && state === 'orbit') { mark('practice'); return setHash('#practice'); }
@@ -228,7 +236,7 @@ function practice() { // always ends on the six glasses, whether or not you held
 // The library, "Study" and "Yours" are sheets over a still picture of the valley.
 function openSheet(node, name) {
   if (busy() || (sheet === node && frozen)) return; early?.kill(); if (frozen) show(sheet, false);
-  else if (S.mode === 'map') { before = 'map'; ui.show(false); } else { if (state === 'room' || S.mode === 'valley') far = 1; before = S.mode === 'valley' ? 'desk' : 'practice'; hideHands(); tidy(); }
+  else if (S.mode === 'map') { before = 'map'; ui.show(false); } else { if (state === 'room' || S.mode === 'valley') far = 1; before = S.mode === 'valley' ? 'desk' : opening() ? 'home' : 'practice'; hideHands(); tidy(); }
   sheet = node; state = 'sheet'; mark(name === 'listen' || name === 'week' ? 'focus' : name); show(el.nav, true); setHash('#' + name); show(node, true); document.body.classList.remove('night');
   if (!frozen) { S.bg.f.sA.value.x = S.bg.f.sB.value.x = 0; gsap.killTweensOf(P); Object.assign(P, { dark: 0, mist: .30, white: 0, flare: 0, petals: 1 }); S.map.group.visible = S.root.visible = S.petals.visible = false; S.bg.u.uMist.value = .3; S.bg.u.uDark.value = S.bg.u.uDisc.value = S.bg.u.uDusk.value = 0; S.bg.f.uWhite.value = 0; S.tiles.forEach(t => { t.group.visible = false; }); S.glow.visible = S.flies.visible = false; S.render(); frozen = true; }
   node.scrollTop = 0; const h = [...node.querySelectorAll('h2')].find(x => x.offsetParent); h?.focus({ preventScroll: true });
@@ -297,8 +305,8 @@ function buildUi() {
     S.tiles.forEach(t => { const b = t.btn = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', t.data.label + '. ' + t.data.q);
       b.onpointerenter = e => { if (e.pointerType === 'mouse') hovered = t; }; b.onpointerleave = () => { if (hovered === t) hovered = null; }; b.onfocus = () => { if (b.matches(':focus-visible')) hovered = t; }; b.onblur = () => { if (hovered === t) hovered = null; };
       b.onclick = e => { if (moved) { moved = false; return; } if (state === 'orbit') select(t); else if (state === 'focus' && cur === t) e.detail ? crackIt(e.clientX, e.clientY) : crackIt(); }; el.hits.append(b); }); });
-  el.crack.onclick = () => crackIt(); el.back.onclick = unselect; $('#c-close').onclick = closeCard; el.again.onclick = restart; el.see.onclick = () => toMap(); $('#home').onclick = () => { if (state !== 'load') practice(); };
+  el.crack.onclick = () => crackIt(); el.back.onclick = unselect; $('#c-close').onclick = closeCard; el.again.onclick = restart; el.see.onclick = () => toMap(); $('#home').onclick = () => { if (state !== 'load') goTo(home); };
   document.querySelectorAll('a[data-v]').forEach(a => { a.onclick = e => { e.preventDefault(); goTo({ practice, map: () => toMap(), library, study: () => toStudy(), yours: toYours, focus: () => toDesk() }[a.dataset.v]); }; }); el.next.onclick = () => resume(following());
-  addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (state === 'sheet') before === 'map' ? toMap() : before === 'desk' ? toDesk() : practice(); else if (state === 'desk') return; else if (state === 'room') $('#r-leave').click(); else if (state === 'map') ui.back(); else state === 'card' ? closeCard() : unselect(); });
+  addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (state === 'sheet') before === 'map' ? toMap() : before === 'desk' ? toDesk() : before === 'home' ? home() : practice(); else if (state === 'desk') return; else if (state === 'room') $('#r-leave').click(); else if (state === 'map') ui.back(); else state === 'card' ? closeCard() : unselect(); });
 }
 boot();
