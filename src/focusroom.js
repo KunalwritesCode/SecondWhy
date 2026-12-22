@@ -14,7 +14,7 @@ const ease = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))
 const streams = !/claudeusercontent\.com$/.test(location.hostname); // claude.ai pages can't play audio from other sites, so there we link out
 const chips = (box, items, on, pick) => box.replaceChildren(...items.map(([v, t]) => el('button', { type: 'button', textContent: t, ariaPressed: String(v === on), onclick: () => { [...box.children].forEach((b, i) => b.setAttribute('aria-pressed', items[i][0] === v)); pick(v); } })));
 
-export function buildFocus({ S, P, calm, say, onSheet, onStart, steps, changed, tts }) {
+export function buildFocus({ S, P, calm, say, onSheet, onStart, steps, stopped, changed, tts }) {
   const root = $('#desk'), card = $('#f-close'), rest = $('#f-rest'), bar = $('#f-bar'), parkForm = $('#f-park'), sound = new Ambience(); let here = false, view = '', topic = null, asked = false, idleAt = 0, rung = '', kept = '', recall = null, rate = 0, player = null, muted = false;
   const f = () => store.focus(), now = () => f().slot.s, set = s => { const slot = { at: Math.max(s ? s.at : Date.now(), f().slot.at + 1), s }; if (s) s = slot.s = { ...s, at: slot.at }; store.setFocus({ slot }); sync(); };
   const plan = () => (store.plan()?.topics || []).map(t => t.id).filter(Boolean), next = () => F.queue({ topics: TOPICS, recall: store.recall, due: f().due, plan: plan(), ...steps() });
@@ -73,7 +73,7 @@ export function buildFocus({ S, P, calm, say, onSheet, onStart, steps, changed, 
   }
   $('#k-text').oninput = e => store.draft.set('focus', e.target.value);
   function keep(then) { const s = now(); if (recall == null) { $('#k-err').textContent = 'Pick how well you can explain it.'; $('#k-recall button').focus(); return; } const e = F.entry(s, { recall, focus: rate, text: $('#k-text').value }); store.addSessions([e]); store.draft.set('focus', ''); topic = null; changed(); say('Saved'); set(then ? F.takeBreak(s) : null); }
-  $('#k-break').onclick = () => keep(true); $('#k-save').onclick = () => keep(false);
+  $('#k-break').onclick = () => keep(true); $('#k-save').onclick = () => { keep(false); if (!now()) stopped(); };
   $('#k-drop').onclick = e => { const b = e.currentTarget; if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Press again to drop it'; return; } store.draft.set('focus', ''); set(null); };
 
   // --- 4. break

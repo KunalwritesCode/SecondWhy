@@ -39,7 +39,7 @@ async function boot() {
   yours = buildYours({ say, topic: id => toMap(id), start: ids => toRoom(ids), showPath: ids => toMap(null, ids), onGlass: () => glass(), onStudy: () => { study.start('job'); toStudy(true); }, changed: roleButtons });
   room = buildRoom({ say, sfx, close: () => session ? toStudy() : toYours(), thinking, nearer, finish: endRoom });
   window.claude?.use?.('tts')?.then(t => { voice = t; }).catch(() => { });
-  desk = buildFocus({ S, P, calm, say, onSheet: name => { desk.sheet(name); openSheet($('#' + name), name); }, onStart: () => { }, steps: () => study.steps(), changed: () => { if (S.mode === 'map') ui.refresh(); }, tts: () => voice });
+  desk = buildFocus({ S, P, calm, say, onSheet: name => { desk.sheet(name); openSheet($('#' + name), name); }, onStart: () => { }, steps: () => study.steps(), stopped: () => { if (store.study()?.goals.length) toStudy(); }, changed: () => { if (S.mode === 'map') ui.refresh(); }, tts: () => voice });
   document.querySelectorAll('.sheet .back').forEach(b => { b.onclick = () => toDesk(); }); $('#t-focus').onclick = () => toDesk(ui.topic);
   store.connect(() => { roleButtons(); yours.draw(); study.draw(); progress(); desk.refresh(); });
   if (/^#(map|library|study|yours|focus|listen|week|topic-)/.test(location.hash)) { el.load.classList.add('gone'); P.mist = .5; P.petals = 1; state = 'ready'; route(); } else open();
