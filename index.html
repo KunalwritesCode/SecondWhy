@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Second Why</title>
-<meta name="claude:search" content="An interactive 3D way to prepare for forward deployed engineer, AI/ML and evals interviews, set in a misty green valley. Hold a button to bring a human hand and an AI hand together, then crack glass question tiles for each role. Fly through to a topic map that links maths, models, building and evals with a reason for every link, and browse a library of free courses and papers. White, mint and pine palette with serif and script type.">
+<meta name="claude:search" content="An interactive 3D way to prepare for forward deployed engineer, AI/ML and evals interviews, set in a misty green valley. Hold a button to bring a human hand and an AI hand together, then crack glass question tiles for each role. Fly through to a topic map that links maths, models, building and evals with a reason for every link, and browse a library of free courses and papers. A Focus room turns one topic into a timed session with rain, forest, night train or lo-fi sound, where a sun sinking over the valley is the timer, then asks you to explain it back. White, mint and pine palette with serif and script type.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#FCFCFC">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='16' fill='%231C4839'/%3E%3Cpath fill='%237BE88A' d='M16 5l2.6 8.4L27 16l-8.4 2.6L16 27l-2.6-8.4L5 16l8.4-2.6z'/%3E%3C/svg%3E">
@@ -28,6 +28,7 @@ button.pill:hover{background:#fff}
 #stage{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;user-select:none;-webkit-user-select:none}
 </style>
 <link rel="stylesheet" href="src/yours.css">
+<link rel="stylesheet" href="src/focus.css">
 </head>
 <body>
 <h1 class="sr">Second Why. Be ready for the second why.</h1>
@@ -43,13 +44,13 @@ button.pill:hover{background:#fff}
 
 <style>
 header{position:fixed;inset:18px 18px auto;display:flex;justify-content:space-between;gap:10px;pointer-events:none;z-index:6}
-header div{display:flex;gap:8px}header button{pointer-events:auto}
+header div{display:flex;gap:8px}header button,header a{pointer-events:auto}.hush header *{pointer-events:none}
 #logo{font:400 23px/1 var(--serif);letter-spacing:-.01em}
 #skip,#nav{position:static}#skip:not(.on),#nav:not(.on){display:none}
 #sound{padding:0 13px}#sound svg{width:19px;height:19px}#sound[aria-pressed=false] .w,#sound[aria-pressed=true] .x{display:none}
 #nav{padding:0 5px;gap:0}#nav a{color:inherit;text-decoration:none;font-weight:600;padding:6px 15px;border-radius:99px;transition:background .4s}#nav a:hover{background:var(--mint)}#nav a[aria-current]{background:var(--pine);color:var(--white)}
 </style>
-<header><button class="pill" id="home" type="button"><span id="logo">Second Why</span></button><div><button class="pill f" id="skip" type="button" inert>Skip</button><nav class="pill f" id="nav" aria-label="Pages" inert><a href="#yours" data-v="yours">Yours</a><a href="#practice" data-v="practice" aria-current>Practice</a><a href="#map" data-v="map">Map</a><a href="#library" data-v="library">Library</a></nav><button class="pill" id="sound" type="button" aria-pressed="false" aria-label="Sound" title="Turn sound on"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7.500h3L10 4v12l-4-3.500H3z"/><path class="w" d="M13 7.500a3.500 3.500 0 0 1 0 5M15.300 5.200a7 7 0 0 1 0 9.600"/><path class="x" d="m13.500 8 4 4m0-4-4 4"/></svg></button></div></header>
+<header><button class="pill" id="home" type="button"><span id="logo">Second Why</span></button><div><button class="pill f" id="skip" type="button" inert>Skip</button><nav class="pill f" id="nav" aria-label="Pages" inert><a href="#yours" data-v="yours">Yours</a><a href="#practice" data-v="practice" aria-current>Practice</a><a href="#focus" data-v="focus">Focus</a><a href="#map" data-v="map">Map</a><a href="#library" data-v="library">Library</a></nav><button class="pill" id="sound" type="button" aria-pressed="false" aria-label="Sound" title="Turn sound on"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7.500h3L10 4v12l-4-3.500H3z"/><path class="w" d="M13 7.500a3.500 3.500 0 0 1 0 5M15.300 5.200a7 7 0 0 1 0 9.600"/><path class="x" d="m13.500 8 4 4m0-4-4 4"/></svg></button></div></header>
 
 <style>
 #hold{left:50%;top:50%;width:92px;height:92px;margin:-46px;border-radius:50%;z-index:5;font-weight:600;transform:scale(.6);touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;background:rgba(252,252,252,.5);border:1px solid rgba(255,255,255,.95);box-shadow:0 10px 40px rgba(28,72,57,.16),inset 0 1px 0 #fff;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
@@ -119,7 +120,7 @@ body.plain #list{display:grid;gap:10px;max-width:760px;margin:96px auto 40px;pad
 #t-recall{display:flex;gap:4px;background:var(--mint);padding:4px;border-radius:99px;margin-bottom:22px}#t-recall button{flex:1 1 auto;min-height:44px;padding:0 10px;border-radius:99px;font-weight:600;font-size:15px;white-space:nowrap}#t-recall [aria-pressed=true]{background:#fff;box-shadow:0 2px 10px rgba(28,72,57,.14)}#t-recall button:nth-child(2)[aria-pressed=true]{background:var(--living)}#t-recall button:nth-child(3)[aria-pressed=true]{background:var(--pine);color:var(--gold)}
 #t-covers{margin-bottom:22px}#t-covers summary{font-weight:600;cursor:pointer;min-height:32px}#t-covers ul{margin:6px 0 0;padding-left:18px;line-height:1.45}#t-covers li{margin:5px 0}
 .ln{margin-bottom:20px}.ln ul{list-style:none;margin:0;padding:0}.ln li{padding:9px 0;border-top:1px solid #dcebe3;line-height:1.35;font-size:15px;color:#2b4f42}.ln li button{display:block;font-weight:600;font-size:16px;color:var(--pine);padding:2px 0;text-align:left;text-decoration:underline;text-decoration-color:#a9c4b6;text-underline-offset:3px}.ln li button:hover{color:var(--leaf);text-decoration-color:currentColor}
-#t-path{width:100%;justify-content:center;margin-bottom:22px}#t-src{color:inherit;font-weight:600;text-underline-offset:3px}#t-note{display:block;font-size:14px;color:#4a6b5e}
+#t-do{margin-bottom:22px}#t-do .pill{padding:0 18px}#t-path{background:var(--mint);border-color:transparent;box-shadow:none}#t-src{color:inherit;font-weight:600;text-underline-offset:3px}#t-note{display:block;font-size:14px;color:#4a6b5e}
 [hidden]{display:none!important}
 </style>
 <div id="map" inert role="group" aria-label="Topic map"></div>
@@ -130,7 +131,7 @@ body.plain #list{display:grid;gap:10px;max-width:760px;margin:96px auto 40px;pad
   <div class="say"><h3>Say this out loud</h3><p id="t-q"></p><h3>The second why</h3><p id="t-why"></p></div>
   <div id="t-recall" role="group" aria-label="How well can you explain it?"></div>
   <details id="t-covers"><summary>What a strong answer covers</summary><ul></ul></details>
-  <button class="pill dark" id="t-path" type="button">Show what leads here</button>
+  <div class="row left" id="t-do"><button class="pill dark" id="t-focus" type="button">Focus on this</button><button class="pill" id="t-path" type="button">Show what leads here</button></div>
   <div class="ln" id="t-from"><h3>Comes from</h3><ul></ul></div>
   <div class="ln" id="t-to"><h3>Leads to</h3><ul></ul></div>
   <h3>Learn it free</h3><p><a id="t-src" target="_blank" rel="noopener"></a><span id="t-note"></span></p>
@@ -183,6 +184,35 @@ body.plain #list{display:grid;gap:10px;max-width:760px;margin:96px auto 40px;pad
   </div>
 </section>
 <section class="f" id="r-card" role="dialog" aria-labelledby="r-v" inert><h2 id="r-v" tabindex="-1"></h2><p id="r-when"></p><div id="r-body"></div><div class="row left" id="r-foot"><button class="pill dark" id="r-next" type="button">Next question</button><button class="pill" id="r-again" type="button">Try this one again</button></div></section>
+
+<section class="f" id="desk" inert aria-label="Focus room">
+  <div id="f-top"><p id="f-why"></p><h2 id="f-q" tabindex="-1"></h2><p id="f-is"></p><label class="choose"><span class="sr">Topic</span><select id="f-pick"></select></label></div>
+  <div id="f-set">
+    <div class="line"><span>How long</span><div class="seg" id="f-len" role="group" aria-label="How long"></div></div>
+    <div class="line"><span>Sound</span><div class="seg" id="f-vibe" role="group" aria-label="Sound"></div></div>
+    <div class="line"><label for="f-vol">Volume</label><input id="f-vol" type="range" min="0" max="100" step="5"></div>
+    <button class="pill dark" id="f-go" type="button">Begin</button><p id="f-err" role="alert"></p>
+    <div class="links"><button class="link" id="f-week" type="button">Your week</button><button class="link" id="f-shelf" type="button">Books for your breaks</button></div>
+  </div>
+  <div id="f-run"><p id="f-now"></p>
+    <form id="f-park" hidden><label class="sr" for="f-thought">A thought to come back to</label><input id="f-thought" type="text" maxlength="200" autocomplete="off" placeholder="What just popped up?"><button class="pill dark" type="submit">Park it</button></form>
+    <div id="f-bar"><button class="pill round" id="f-pause" type="button"><svg class="a" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.500 5v10M12.500 5v10"/></svg><svg class="b" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4.500v11l8.500-5.500z"/></svg></button><span id="f-left"></span><button class="pill round" id="f-mute" type="button" aria-label="Sound" title="Sound"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7.500h3L10 4v12l-4-3.500H3z"/><path class="w" d="M13 7.500a3.500 3.500 0 0 1 0 5M15.300 5.200a7 7 0 0 1 0 9.600"/><path class="x" d="m13.500 8 4 4m0-4-4 4"/></svg></button><button class="pill" id="f-count" type="button">Park a thought</button><button class="pill" id="f-more" type="button" hidden>Keep going</button><button class="pill" id="f-end" type="button">Finish early</button></div>
+  </div>
+</section>
+<section class="f" id="f-close" role="dialog" aria-labelledby="k-h" inert>
+  <h2 id="k-h" tabindex="-1">Explain it back.</h2><p id="k-time"></p>
+  <label id="k-q" for="k-text"></label><textarea id="k-text" rows="3" maxlength="400" placeholder="No notes. Two lines is enough."></textarea>
+  <details id="k-check"><summary>Check yourself</summary><ul></ul><p></p></details>
+  <h3 id="k-rl">How well can you explain it now?</h3><div class="seg" id="k-recall" role="group" aria-labelledby="k-rl"></div>
+  <h3 id="k-fl">How was your focus? <span>1 is all over the place, 5 is lost in it</span></h3><div class="seg" id="k-rate" role="group" aria-labelledby="k-fl"></div>
+  <div id="k-parked"><h3>You parked</h3><ul></ul></div><p id="k-err" role="alert"></p>
+  <div class="row left" id="k-foot"><button class="pill dark" id="k-break" type="button">Save and take a break</button><button class="pill" id="k-save" type="button">Save and stop</button><button class="link" id="k-drop" type="button">Don’t save this one</button></div>
+</section>
+<section class="f" id="f-rest" inert aria-labelledby="b-h"><h2 id="b-h" tabindex="-1">Look at something far away.</h2><p id="b-left"></p>
+  <div id="b-card"><h3>Something to walk with</h3><p id="b-title"></p><p id="b-ch"></p><p id="b-sum"></p><div class="row left"><button class="pill light" id="b-play" type="button">Play this chapter</button><a class="pill light" id="b-link" target="_blank" rel="noopener">Listen free on LibriVox</a><button class="link" id="b-next" type="button">Next chapter</button><button class="link" id="b-shelf" type="button">Change book</button></div><p id="b-err" role="alert"></p></div>
+  <button class="pill" id="b-again" type="button">Start another</button></section>
+<section class="f sheet" id="listen" inert aria-labelledby="s-h"><h2 id="s-h" tabindex="-1"><i>S</i>omething to walk with.</h2><p class="lead">Books belong in your breaks, because a voice in your ear competes with what you’re studying. Five are free to hear, read by volunteers. Three are newer and worth buying or borrowing.</p><ul id="s-rows" class="rows"></ul><p class="fine">LibriVox recordings are public domain in the USA. The rules can differ where you live. The summaries are written for this page.</p><div class="row left"><button class="pill dark back" type="button">Back to the Focus room</button></div></section>
+<section class="f sheet" id="week" inert aria-labelledby="w-h"><h2 id="w-h" tabindex="-1"><i>Y</i>our week.</h2><div id="w-big"></div><ol id="w-days"></ol><p id="w-say"></p><p id="w-none">Your sessions will show up here after you save one.</p><ul id="w-log"></ul><div class="row left"><button class="pill dark back" type="button">Back to the Focus room</button></div></section>
 
 <section class="f" id="lib" inert aria-labelledby="l-h"><h2 id="l-h" tabindex="-1"><i>F</i>ree, and worth your time.</h2><p id="l-sub"></p><div id="filters"></div><p id="l-count" aria-live="polite"></p><ul id="rows"></ul><p id="none" hidden>Nothing matches all of those. <button class="pill" type="button">Clear filters</button></p></section>
 <section id="list" aria-label="Interview questions as a list"></section>
