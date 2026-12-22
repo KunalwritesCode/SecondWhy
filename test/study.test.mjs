@@ -7,4 +7,5 @@ test('every topic you can study has a size, and the map has no loops', () => {
   for (const t of TOPICS) if (t.g !== 'roles') assert.ok(S.MINUTES[S.SIZE[t.id]], t.id);
   const left = new Set(TOPICS.map(t => t.id)); for (let n = -1; n !== left.size;) { n = left.size; for (const id of [...left]) if (!LINKS.some(l => l[1] === id && left.has(l[0]))) left.delete(id); } assert.equal(left.size, 0);
 });
+test('your own pace moves the guess after three topics, within limits', () => { const s = S.blank(); s.pace = [{ e: 50, s: 100 }, { e: 50, s: 100 }]; assert.equal(S.pace(s), 1); s.pace.push({ e: 50, s: 100 }); assert.equal(S.pace(s), 2); assert.equal(S.minutes('embed', s, {}), 100); s.pace = Array(5).fill({ e: 50, s: 1 }); assert.equal(S.pace(s), .5); });
 test('dates cross months, years and clock changes', () => { assert.equal(S.add('2026-12-31', 1), '2027-01-01'); assert.equal(S.add('2028-02-28', 1), '2028-02-29'); assert.equal(S.add('2027-03-27', 2), '2027-03-29'); });
