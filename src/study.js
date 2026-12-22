@@ -66,3 +66,11 @@ export function schedule(study, recall, now = today()) {
   return { order, end, steps, days, room, state: !study.goals.length ? 'none' : steps.length ? 'go' : !order.length ? 'all' : used || study.closed === now ? 'done' : 'rest', planned,
     goals: goals.map(g => { const ids = need[g.id], all = [...new Set([...(g.base || []), ...ids])].filter(id => !(g.skip || []).includes(id)), finish = ids.reduce((m, id) => !end[id] ? '9999' : end[id] > m ? end[id] : m, ids.length ? '' : now); return { goal: g, ids, all, done: all.length - ids.length, finish, left: g.date ? gap(now, g.date) : null, late: !!(ids.length && g.date && finish >= g.date) }; }) };
 }
+
+// --- what you did
+const log = (s, now, m) => { s.log[now] = (s.log[now] || 0) + m; const k = Object.keys(s.log).sort(); while (k.length > 120) delete s.log[k.shift()]; };
+export function sat(study, recall, id, m, now = today(), close) { // time spent, not explained yet
+  log(study, now, m); study.size[id] ??= guess(id, recall); // the guess it started with, so turning shaky halfway doesn't look like being slow
+  study.spent[id] = (study.spent[id] || 0) + m; study.parts[id] = (study.parts[id] || 0) + 1; if (close) study.closed = now;
+}
+export function more(study, now = today()) { study.closed = ''; study.more = { d: now, m: (study.more?.d === now ? study.more.m : 0) + study.mins }; const base = (study.days.includes(weekday(now)) ? study.mins : 0) + study.more.m - (study.log[now] || 0); if (base < study.mins) study.more.m += study.mins - base; }
