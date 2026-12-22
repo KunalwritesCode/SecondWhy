@@ -1,12 +1,12 @@
 // Turns a resume, a job post and project notes into a plan: topics in three groups and six questions.
 // With Claude it reads them closely. Without, it falls back to the topic search and says so.
 import { TOPICS, LINKS } from './map-data.js';
-import { ROLES } from './content.js';
+import { COVERS } from './covers.js';
 import { Index, findTopics, names } from './search.js';
 import { source } from './sources.js';
 import * as ai from './ai.js';
 
-const byId = Object.fromEntries(TOPICS.map(t => [t.id, t])), tiles = Object.fromEntries(ROLES.flatMap(r => r.tiles).map(t => [t.id, t]));
+const byId = Object.fromEntries(TOPICS.map(t => [t.id, t]));
 export const GROUPS = { defend: ['They’ll dig into these', 'You claim them and the job asks for them.'], learn: ['Fill these gaps', 'The job asks, and your resume doesn’t show it.'], refresh: ['Quick refresh', 'On your resume, so be ready, but the job cares less.'] };
 
 // --- your documents, cut into short passages
@@ -34,7 +34,7 @@ function rank(text) { // topics a document talks about, with the line that shows
   const m = new Map(); for (const p of passages({ resume: text })) findTopics(p.text, 14).forEach(r => { const n = names(r.id, r.hits); if (!n || r.score < 2.5) return; const o = m.get(r.id) || { id: r.id, score: 0, top: 0, line: '' }; o.score += r.score + n * 2; if (r.score > o.top) { o.top = r.score; o.line = p.text; } m.set(r.id, o); }); return [...m.values()].sort((a, b) => b.score - a.score);
 }
 const clip = (s, n) => s.length <= n ? s : s.slice(0, s.lastIndexOf(' ', n) > n * .6 ? s.lastIndexOf(' ', n) : n);
-const generic = t => ({ topic: t.id, label: t.name, q: t.q, why: t.why, covers: tiles[t.id]?.covers || [t.is, 'One example from your own work', 'Where it goes wrong, and how you would notice', 'How you would measure it'], kind: 'skill', quote: '', from: null });
+export const generic = t => ({ topic: t.id, label: t.name, q: t.q, why: t.why, covers: COVERS[t.id], kind: 'skill', quote: '', from: null });
 export function searchPlan(docs) {
   const job = rank(docs.job), mine = new Map(rank([docs.resume, ...(docs.notes || []).map(n => n.text)].join('\n')).map(o => [o.id, o]));
   if (job.length < 2) return null;
