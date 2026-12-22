@@ -107,3 +107,5 @@ export function explained(study, recall, id, verdict, now = today()) {
 }
 // The map's own buttons change what you can explain too.
 export function recalled(study, id, v, now = today()) { if (v < 2) delete study.again[id]; else if (!study.again[id]) { study.again[id] = { wins: 1, due: add(now, WAITS[0]) }; forgetTime(study, id); if (study.first === id) study.first = ''; } }
+// Why this topic comes now: the next thing on the route that needs it.
+export function because(id, order) { const l = LINKS.filter(l => l[0] === id && order.includes(l[1])).sort((a, b) => order.indexOf(a[1]) - order.indexOf(b[1]))[0]; return l ? { to: byId[l[1]].name, why: l[2] } : null; }
