@@ -36,7 +36,7 @@ async function boot() {
   study = buildStudy({ say, topic: id => toMap(id), explain: s => toRoom([s.questions[0].id], s), changed: () => { if (S.mode === 'map') ui.refresh(); } });
   ui = new MapUi({ S, calm, say, sfx, onPractice: practice });
   addEventListener('resize', () => ui.resize()); addEventListener('hashchange', route);
-  yours = buildYours({ say, topic: id => toMap(id), start: ids => toRoom(ids), showPath: ids => toMap(null, ids), onGlass: () => glass(), changed: roleButtons });
+  yours = buildYours({ say, topic: id => toMap(id), start: ids => toRoom(ids), showPath: ids => toMap(null, ids), onGlass: () => glass(), onStudy: () => { study.start('job'); toStudy(true); }, changed: roleButtons });
   room = buildRoom({ say, sfx, close: () => session ? toStudy() : toYours(), thinking, nearer, finish: endRoom });
   window.claude?.use?.('tts')?.then(t => { voice = t; }).catch(() => { });
   desk = buildFocus({ S, P, calm, say, onSheet: name => { desk.sheet(name); openSheet($('#' + name), name); }, onStart: () => { }, changed: () => { if (S.mode === 'map') ui.refresh(); }, tts: () => voice });

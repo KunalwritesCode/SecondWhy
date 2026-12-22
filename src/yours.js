@@ -13,7 +13,7 @@ const SAMPLE = {
   notes: [{ name: 'PolicyBot README', text: 'PolicyBot answers questions about insurance policies.\n\nWe split documents by heading, then into 500-token chunks with 50 tokens of overlap. We tried 200 first, but answers lost the exclusions listed further down the page.\n\nRetrieval uses pgvector only. Policy numbers are often missed.\n\nThe test set has 80 questions. I wrote them from the policies, not from real customer chats.' }],
 };
 
-export function buildYours({ start, topic, showPath, onGlass, say, changed }) {
+export function buildYours({ start, topic, showPath, onGlass, onStudy, say, changed }) {
   const root = $('#yours'), form = $('#y-form'), view = $('#y-plan'), err = $('#y-err'), go = $('#y-go'), box = { resume: $('#y-resume'), job: $('#y-job') }, date = $('#y-date'), list = $('#y-notes');
   let notes = [], run = null;
   // The page's own words are true without Claude. Where Claude is here, say what changes.
@@ -61,9 +61,9 @@ export function buildYours({ start, topic, showPath, onGlass, say, changed }) {
     const rest = p.questions.filter(q => !q.state || (q.due && q.due <= today())); nx.querySelector('.row').replaceChildren(...(up ? [el('button', { type: 'button', className: 'pill light', textContent: 'Just this one', onclick: () => start([up.q.id]) }), rest.length > 1 ? el('button', { type: 'button', className: 'pill ghost', textContent: `All ${rest.length}`, onclick: () => start(rest.map(q => q.id)) }) : null].filter(Boolean) : []));
     $('#p-groups').replaceChildren(...Object.entries(GROUPS).map(([g, [name, note]]) => { const ts = p.topics.filter(x => x.group === g); return ts.length ? el('section', {}, el('h3', { textContent: name }), el('p', { className: 'sub', textContent: note }), el('ul', {}, ...ts.map(x => el('li', {}, x.id ? el('button', { type: 'button', className: 'link', textContent: x.name, title: 'Open on the map', onclick: () => topic(x.id) }) : el('b', { textContent: x.name }), el('span', { textContent: x.why }), x.quote ? el('q', { textContent: x.quote, title: 'From ' + FROM[x.from] }) : null)))) : null; }).filter(Boolean));
     $('#p-qs').replaceChildren(...p.questions.map(q => el('li', {}, el('div', {}, (b => (setText(b, q.q), b))(el('b')), el('span', { textContent: q.label + (q.from ? ', from ' + FROM[q.from] : '') })), el('i', { className: q.state || 'new', textContent: q.state ? VERDICT[q.state] + (q.due && q.due > today() ? `, again in ${daysTo(q.due)} ${daysTo(q.due) === 1 ? 'day' : 'days'}` : ', due now') : 'New' }), el('button', { type: 'button', className: 'pill', textContent: q.state ? 'Try again' : 'Practise', ariaLabel: (q.state ? 'Try again: ' : 'Practise: ') + q.q, onclick: () => start([q.id]) }))));
-    $('#p-path').hidden = !p.topics.some(x => x.id); $('#p-del').textContent = 'Delete my resume and plan'; $('#p-del').dataset.sure = '';
+    $('#p-path').hidden = $('#p-study').hidden = !p.topics.some(x => x.id); $('#p-del').textContent = 'Delete my resume and plan'; $('#p-del').dataset.sure = '';
   }
-  $('#p-path').onclick = () => showPath(store.plan().topics.map(x => x.id).filter(Boolean)); $('#p-glass').onclick = onGlass;
+  $('#p-path').onclick = () => showPath(store.plan().topics.map(x => x.id).filter(Boolean)); $('#p-glass').onclick = onGlass; $('#p-study').onclick = onStudy;
   $('#p-edit').onclick = () => { fill({ ...store.docs(), date: store.plan().date }); draw(true); root.scrollTop = 0; box.resume.focus({ preventScroll: true }); }; $('#y-cancel').onclick = () => { run?.abort(); draw(); };
   $('#p-del').onclick = e => { const b = e.currentTarget; if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Press again to delete for good'; return; } store.forget(); fill({}); changed(); draw(); say('Deleted'); root.scrollTop = 0; };
   let n = []; try { n = JSON.parse(store.draft.get('notes') || '[]'); } catch { } fill({ resume: store.draft.get('resume'), job: store.draft.get('job'), date: store.draft.get('date'), notes: n }); draw();
