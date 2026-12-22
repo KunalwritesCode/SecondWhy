@@ -21,7 +21,7 @@ export class Stage {
     this.r.toneMapping = THREE.NeutralToneMapping; this.r.toneMappingExposure = 1.0; this.r.transmissionResolutionScale = .7;
     this.scene = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(FOV, 1, .1, 60); this.scene.environment = studio(this.r);
     this.root = new THREE.Group(); this.scene.add(this.root); this.bg = new Backdrop(this.r); this.scene.add(this.bg.mesh);
-    this.P = { hold: 0, shut: 0, touch: 0, shake: 0, pump: 0, intro: 0, back: 0, shiver: 0, jolt: 0, spin: 0, ring: 1, mist: 1, fly: 0, dark: 0, white: 0, flare: 0, burst: 0, petals: 0, dawn: 0 };
+    this.P = { hold: 0, shut: 0, touch: 0, shake: 0, pump: 0, intro: 0, back: 0, shiver: 0, jolt: 0, spin: 0, ring: 1, mist: 1, fly: 0, dark: 0, white: 0, flare: 0, burst: 0, petals: 0, dawn: 0, sun: .6, dusk: 0, disc: 0 };
     this.shared = { uWorld: { value: this.bg.rt.texture }, uTime: { value: 0 }, uPower: { value: 0 }, uDark: { value: 0 }, uFade: { value: .70 } };
     this.sun = new THREE.DirectionalLight('#FFF4E0', 2.3); this.sun.position.set(2.2, 3.4, 2.6); this.rim = new THREE.DirectionalLight('#BFF5D2', .9); this.rim.position.set(-2, 1.4, -2.5);
     this.sky = new THREE.HemisphereLight('#F1FFF7', '#7FA58F', .9); this.spark = new THREE.PointLight('#EFFFE6', 0, 4, 1.6); this.spark.position.set(0, .02, .32); this.scene.add(this.sun, this.rim, this.sky, this.spark);
@@ -57,13 +57,14 @@ export class Stage {
       const fz = dist * zoom * (1 - P.fly) + .1 * P.fly, up = Math.sin(P.fly * Math.PI * .5) * .05;
       this.cam.position.set((this.look.x * .16 + Math.sin(t * 41) * q) * (1 - P.fly), (this.look.y * .09 + Math.sin(t * 37 + 2) * q) * (1 - P.fly) + up, fz); this.cam.lookAt(this.look.x * .03 * (1 - P.fly), this.look.y * .02 * (1 - P.fly) + up * .8, lerp(0, fz - 1, P.fly));
     }
-    u.uTime.value = t; u.uDark.value = D; u.uGlow.value = P.hold; u.uMist.value = P.mist; u.uDawn.value = P.dawn; if (this.mode === 'map') u.uLook.value.set(this.look.x + this.map.view.x * .8, this.look.y); else u.uLook.value.set(this.look.x, this.look.y); this.bg.f.uWhite.value = P.white;
+    u.uTime.value = t; u.uDark.value = D; u.uGlow.value = P.hold; u.uMist.value = P.mist; u.uDawn.value = P.dawn; u.uSun.value = P.sun; u.uDusk.value = P.dusk; u.uDisc.value = P.disc; if (this.mode === 'map') u.uLook.value.set(this.look.x + this.map.view.x * .8, this.look.y); else u.uLook.value.set(this.look.x, this.look.y); this.bg.f.uWhite.value = P.white;
     this.bg.f.sA.value.z = this.bg.f.sB.value.z = D; sh.uTime.value = t; sh.uDark.value = D; sh.uPower.value = P.hold;
     const day = 1 - D; this.sun.intensity = 2.7 * day + .06; this.rim.intensity = lerp(.9, 1.5, D); this.rim.color.set('#CFF7DD').lerp(new THREE.Color('#5FD48A'), D); this.sky.intensity = .45 * day + .05; this.scene.environmentIntensity = lerp(.68, .10, D);
     this.spark.intensity = D * (.08 + 1.5 * P.hold * P.hold) + P.flare * .8;
-    this.map.group.visible = this.mode === 'map'; this.root.visible = this.mode !== 'map'; this.petals.position.set(0, 0, 0);
+    this.map.group.visible = this.mode === 'map'; this.root.visible = this.mode === 'hands'; this.petals.position.set(0, 0, 0);
     if (this.mode === 'map') { this.glow.visible = this.flies.visible = false; this.petals.visible = P.petals > .005; this.petals.userData.u.uShow.value = P.petals * .8; const v = this.map.view; this.petals.userData.u.uBox.value.set(v.h * this.asp, v.h); this.petals.scale.setScalar(1); this.petals.userData.u.uCam.value.set(v.x, v.y, v.h / this.halfH); for (const x of this.tiles) x.group.visible = false; return; }
     this.petals.userData.u.uBox.value.set(H * this.asp, H); this.petals.userData.u.uCam.value.set(0, 0, 1);
+    if (this.mode === 'valley') { this.glow.visible = false; this.petals.userData.u.uShow.value = P.petals; this.petals.userData.u.uBurst.value = 0; this.petals.visible = P.petals > .005; this.flies.visible = D > .01; for (const x of this.tiles) x.group.visible = false; return; }
     // --- hands
     const hold = P.hold, reach = lerp(this.port ? .235 : .32, .085, Math.pow(hold, .9)) * H * (1 - P.shut), away = Math.pow(1 - P.intro, 1.4) * 1.5, br = (1 - P.touch), sv = P.shiver * .004;
     const rest = clamp(1 - hold, 0, 1) * (1 - P.touch) * (1 - P.shake), rc = clamp(hold + P.touch, 0, 1) * (1 - P.shake);
