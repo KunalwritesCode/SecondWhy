@@ -12,5 +12,15 @@ test('the route puts every topic after the ones it needs, for every possible goa
 test('what you can explain is skipped, along with what only leads to it', () => {
   const r = S.routeOf(goal('rag'), { vector: 2 }); assert.ok(!r.includes('vector') && !r.includes('metrics') && !r.includes('embed')); assert.ok(r.includes('tokens') && r.includes('prompting')); assert.deepEqual(S.routeOf(goal('rag'), { rag: 2 }), []);
 });
+test('no day holds more than you said, and only your days are used', () => {
+  for (const mins of S.CHOICES) for (const days of [[1, 2, 3, 4, 5], [6], [0, 3]]) { const p = S.schedule(plan(goal('r-fde'), { mins, days }), {}, NOW); assert.equal(Object.keys(p.end).length, p.order.length, `${mins} ${days}`); for (const x of p.days) { assert.ok(x.items.reduce((s, i) => s + i.m, 0) <= mins); assert.ok(days.includes(new Date(x.d + 'T00:00Z').getUTCDay())); } }
+});
+test('all the minutes a topic needs are planned', () => { const s = plan(goal('rag')), p = S.schedule(s, {}, NOW); for (const id of p.order) assert.equal(p.days.flatMap(d => d.items).filter(i => i.kind === 'learn' && i.id === id).reduce((a, i) => a + i.m, 0), S.minutes(id, s, {})); });
+test('miss two weeks and nothing is late: the same work starts again from today', () => {
+  const s = plan(goal('rag')), a = S.schedule(s, {}, NOW), b = S.schedule(s, {}, '2027-01-05'); assert.equal(b.days[0].d, '2027-01-05'); assert.deepEqual(b.order, a.order); assert.equal(b.steps[0].id, a.steps[0].id);
+});
 test('your own pace moves the guess after three topics, within limits', () => { const s = S.blank(); s.pace = [{ e: 50, s: 100 }, { e: 50, s: 100 }]; assert.equal(S.pace(s), 1); s.pace.push({ e: 50, s: 100 }); assert.equal(S.pace(s), 2); assert.equal(S.minutes('embed', s, {}), 100); s.pace = Array(5).fill({ e: 50, s: 1 }); assert.equal(S.pace(s), .5); });
+test('two goals share topics, and the nearer date goes first', () => { const s = plan([goal('r-evals', { id: 'a', at: 1 }), goal('rag', { id: 'b', at: 2, date: '2027-02-01' })]), p = S.schedule(s, {}, NOW); assert.equal(p.goals[0].goal.id, 'b'); assert.equal(new Set(p.order).size, p.order.length); assert.ok(p.end.rag <= p.goals[1].finish); assert.ok(after(p.order)); });
+test('progress counts from where you started', () => { const g = goal('rag'); g.base = S.routeOf(g, {}); const p = S.schedule(plan(g), { linalg: 2, prompting: 2 }, NOW).goals[0]; assert.equal(p.all.length, g.base.length); assert.equal(p.done, 2); });
+test('pick another topic for today and it comes first', () => { const p = S.schedule(plan(goal('rag'), { first: 'prompting' }), {}, NOW); assert.equal(p.steps[0].id, 'prompting'); });
 test('dates cross months, years and clock changes', () => { assert.equal(S.add('2026-12-31', 1), '2027-01-01'); assert.equal(S.add('2028-02-28', 1), '2028-02-29'); assert.equal(S.add('2027-03-27', 2), '2027-03-29'); });

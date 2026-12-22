@@ -39,3 +39,30 @@ export function routeOf(goal, recall, study = blank()) {
 export function pace(study) { const p = study.pace.slice(-8); if (p.length < 3) return 1; const e = p.reduce((s, x) => s + x.e, 0), t = p.reduce((s, x) => s + x.s, 0); return Math.min(2, Math.max(.5, t / e)); }
 const guess = (id, recall) => MINUTES[SIZE[id] || 'medium'] * (recall[id] === 1 ? .5 : 1); // shaky means half the work is done
 export const minutes = (id, study, recall) => Math.max(SHORT, Math.round((guess(id, recall) * pace(study) - (study.spent[id] || 0)) / 5) * 5);
+
+const byDate = (a, b) => (a.date || '9999') < (b.date || '9999') ? -1 : (a.date || '9999') > (b.date || '9999') ? 1 : a.at - b.at;
+export function schedule(study, recall, now = today()) {
+  const goals = [...study.goals].sort(byDate), order = [], need = {};
+  for (const g of goals) { need[g.id] = routeOf(g, recall, study); need[g.id].forEach(id => { if (!order.includes(id)) order.push(id); }); }
+  if (order.includes(study.first)) order.unshift(...order.splice(order.indexOf(study.first), 1));
+  const queue = order.map(id => ({ id, left: minutes(id, study, recall) })), end = {}, days = [], used = study.log[now] || 0, most = Math.min(3, Math.max(1, Math.floor((study.mins - SHORT) / REVIEW)));
+  let backs = Object.entries(study.again).filter(([id]) => recall[id] === 2).map(([id, a]) => ({ id, due: a.due }));
+  const planned = weekday(now), isDay = d => study.days.includes(weekday(d));
+  let room = (isDay(now) ? study.mins : 0) + (study.more?.d === now ? study.more.m : 0) - used; if (room < REVIEW || study.closed === now) room = 0;
+  for (let i = 0, d = now; i < 1100 && (queue.length || i < 60); i++, d = add(now, i)) {
+    let c = i ? (isDay(d) ? study.mins : 0) : room, seen = !i && study.seen?.d === now ? study.seen.n : 0; if (!c) continue; const items = [];
+    backs.sort((a, b) => a.due < b.due ? -1 : 1);
+    while (backs.length && backs[0].due <= d && seen < most && c >= REVIEW) { const b = backs.shift(); items.push({ kind: 'again', id: b.id, m: REVIEW, guess: b.guess }); c -= REVIEW; seen++; }
+    while (queue.length && c > 0) {
+      const t = queue[0], m = Math.min(c, t.left); if (m < SHORT && t.left > m) break; // too little to start on
+      items.push({ kind: 'learn', id: t.id, m, last: t.left <= m }); t.left -= m; c -= m;
+      if (t.left <= 0) { queue.shift(); end[t.id] = d; let w = d; WAITS.forEach(n => { w = add(w, n); backs.push({ id: t.id, due: w, guess: true }); }); }
+    }
+    if (items.length) days.push({ d, items });
+  }
+  const count = {}, n = {}; days.forEach(x => x.items.forEach(s => { if (s.kind === 'learn') count[s.id] = (count[s.id] || 0) + 1; }));
+  days.forEach(x => x.items.forEach(s => { if (s.kind === 'learn') { n[s.id] = (n[s.id] || 0) + 1; const before = study.parts[s.id] || 0; s.part = before + n[s.id]; s.of = before + count[s.id]; } }));
+  const steps = days[0]?.d === now ? days[0].items : [];
+  return { order, end, steps, days, room, state: !study.goals.length ? 'none' : steps.length ? 'go' : !order.length ? 'all' : used || study.closed === now ? 'done' : 'rest', planned,
+    goals: goals.map(g => { const ids = need[g.id], all = [...new Set([...(g.base || []), ...ids])].filter(id => !(g.skip || []).includes(id)), finish = ids.reduce((m, id) => !end[id] ? '9999' : end[id] > m ? end[id] : m, ids.length ? '' : now); return { goal: g, ids, all, done: all.length - ids.length, finish, left: g.date ? gap(now, g.date) : null, late: !!(ids.length && g.date && finish >= g.date) }; }) };
+}
