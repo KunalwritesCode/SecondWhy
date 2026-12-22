@@ -93,7 +93,7 @@ function quality(ms) { if (document.hidden || ms > 400) return; slow += ms; if (
 function press(v) { if (v && (state === 'gap' || state === 'hold')) { holding = true; state = 'hold'; el.hint.textContent = 'Keep holding'; } else if (!v && holding) { holding = false; el.hint.textContent = P.hold > .5 ? 'So close. Hold again' : 'Hold to close the gap'; } el.hold.classList.toggle('down', holding); }
 
 function contact() {
-  met = true;
+  met = true; mark('practice');
   dress();
   state = 'snap'; holding = false; sfx.strain(0); [el.hold, el.hint, el.skip].forEach(e => show(e, false)); el.hold.classList.remove('down');
   title(null, 0, 0, .8); const tl = gsap.timeline();
@@ -208,13 +208,14 @@ function toMap(topic, set) {
     .to(P, { flare: 1.2, duration: 1.0, ease: 'power2.in' }, '<.8').to(P, { white: 1, duration: .75, ease: 'power2.in' }, '-=.75')
     .add(() => { P.flare = 0; P.fly = 0; P.ring = 1; S.tiles.forEach(t => { t.pop = 0; }); enterMap(topic, set); gsap.to(P, { white: 0, duration: 1.5, ease: 'power2.out' }); });
 }
-function practice() {
-  if (busy()) return; closeSheet(); if (S.mode !== 'map' && (state === 'orbit' || !met && ['intro', 'arrive', 'gap', 'hold'].includes(state))) { mark('practice'); return setHash(''); }
+const opening = () => ['intro', 'arrive', 'gap', 'hold'].includes(state);
+function practice() { // always ends on the six glasses, whether or not you held the button
+  if (busy()) return; closeSheet(); if (S.mode !== 'map' && state === 'orbit') { mark('practice'); return setHash(''); }
+  if (opening()) { early?.kill(); gsap.killTweensOf(P); gsap.to(P, { mist: .06, intro: 1, petals: 1, duration: T(.7), ease: 'power2.out' }); return contact(); }
   tidy(); state = 'swap'; far = 0; mark('practice'); setHash(''); ui.show(false); hideHands();
   gsap.timeline().to(P, { white: 1, duration: T(.6), ease: 'power2.in' }).add(() => {
     S.mode = 'hands'; gsap.killTweensOf(P); Object.assign(P, { fly: 0, back: 0, ring: 1, shake: 0, flare: 0, dark: 0, white: 1 });
-    if (met) { Object.assign(P, { mist: .06, intro: 1, hold: 1, shut: 1, touch: 1 }); S.tiles.forEach(t => { t.pop = 0; }); dress(); popIn(); gsap.to(P, { white: 0, duration: T(1.4) }); }
-    else { Object.assign(P, { mist: 1, intro: 0, hold: 0, shut: 0, touch: 0, white: 0 }); show(el.nav, false); open(); }
+    met = true; Object.assign(P, { mist: .06, intro: 1, hold: 1, shut: 1, touch: 1 }); S.tiles.forEach(t => { t.pop = 0; }); dress(); popIn(); gsap.to(P, { white: 0, duration: T(1.4) });
   });
 }
 // The library, "Study" and "Yours" are sheets over a still picture of the valley.
