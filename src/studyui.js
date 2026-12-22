@@ -1,0 +1,71 @@
+// "Study": set a goal, then see one thing to do today, the days ahead and how far along the route you are.
+import * as store from './store.js';
+import * as S from './study.js';
+import { TOPICS } from './map-data.js';
+import { ROLES } from './content.js';
+import { findTopics, names } from './search.js';
+
+const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids.flat().filter(k => k != null && k !== false)); return e; };
+const $ = s => document.querySelector(s), byId = Object.fromEntries(TOPICS.map(t => [t.id, t])), name = id => byId[id].name;
+const nice = (iso, o = { day: 'numeric', month: 'long' }) => new Date(iso + 'T00:00Z').toLocaleDateString('en-GB', { ...o, timeZone: 'UTC' });
+const when = (iso, now) => { const n = S.gap(now, iso); return n <= 0 ? 'today' : n === 1 ? 'tomorrow' : n < 7 ? 'on ' + nice(iso, { weekday: 'long' }) : 'on ' + nice(iso); };
+const hours = m => { const h = Math.floor(m / 60), r = m % 60; return [h && `${h} ${h === 1 ? 'hour' : 'hours'}`, r && `${r} minutes`].filter(Boolean).join(' ') || '0 minutes'; }, about = m => m < 90 ? `about ${Math.round(m / 10) * 10} minutes` : `about ${Math.round(m / 60)} hours`;
+const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`, listed = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a.at(-1);
+const btn = (text, onclick, cls = 'pill') => el('button', { type: 'button', className: cls, textContent: text, onclick });
+const KINDS = [['r-fde', 'FDE interviews'], ['r-aiml', 'AI/ML engineer interviews'], ['r-evals', 'Evals interviews']], DAYS = [[1, 'Mon', 'Monday'], [2, 'Tue', 'Tuesday'], [3, 'Wed', 'Wednesday'], [4, 'Thu', 'Thursday'], [5, 'Fri', 'Friday'], [6, 'Sat', 'Saturday'], [0, 'Sun', 'Sunday']];
+
+export function buildStudy({ say, changed }) {
+  const root = $('#study'), form = $('#s-form'), view = $('#s-view'), head = $('#s-head h2'), lead = $('#s-lead'), err = $('#s-err'), own = $('#s-own'), words = $('#s-words'), date = $('#s-date');
+  let kind = '', picked = new Set(), offered = [], days, mins, editing = null, draft = null, shown = '', short = false;
+  const plan = () => { const s = store.study(); return s && S.schedule(s, store.recalls()); };
+  const title = (first, rest) => head.replaceChildren(el('i', { textContent: first }), rest);
+  const job = () => { const p = store.plan(); return p && p.topics.some(t => t.id) ? { name: [p.role, p.company].filter(Boolean).join(', ') || 'My job post', ids: p.topics.map(t => t.id).filter(Boolean), date: p.date } : null; };
+  const top = node => { root.scrollTop = 0; (node || head).focus({ preventScroll: true }); };
+  const screen = s => { form.hidden = s !== 'form'; view.hidden = s !== 'view'; shown = s; };
+
+  // --- 1. the goal and your time
+  const press = (box, on) => [...box.children].forEach(b => b.setAttribute('aria-pressed', on(b)));
+  function kinds() {
+    const j = job(); $('#s-kinds').replaceChildren(...[...KINDS, ...(j ? [['job', j.name]] : []), ['own', 'Something else']].map(([k, t]) => { const b = btn(t, () => choose(k), ''); b.dataset.k = k; return b; })); press($('#s-kinds'), b => b.dataset.k === kind); own.hidden = kind !== 'own';
+  }
+  function choose(k) { kind = k; err.textContent = ''; kinds(); if (k === 'job' && !date.value && job().date > S.today()) date.value = job().date; if (k === 'own') words.focus(); }
+  function suggest() { // match what they typed to topics on the map
+    const t = words.value.trim(); let hits = t.length < 3 ? [] : findTopics(t, 8).filter(r => names(r.id, r.hits)); if (!hits.length && t.length > 2) hits = findTopics(t, 3).filter(r => r.score > 2.5);
+    const ids = hits.slice(0, 5).map(r => r.id); picked = new Set([...picked].filter(id => !offered.includes(id) || ids.includes(id))); if (ids[0] && ![...picked].some(id => ids.includes(id))) picked.add(ids[0]); offered = ids; offer(t);
+  }
+  function offer(t = words.value.trim()) {
+    const all = [...new Set([...picked, ...offered])]; $('#s-note').textContent = all.length ? 'Topics that fit. Tap to add or remove.' : t.length > 2 ? 'Nothing on the map matches yet. It only covers AI topics, so try words like RAG, agents or test sets.' : 'Say it in your own words, such as “explain RAG without freezing”.';
+    $('#s-topics').replaceChildren(...all.map(id => { const b = btn(name(id), () => { picked.has(id) ? picked.delete(id) : picked.add(id); b.setAttribute('aria-pressed', picked.has(id)); err.textContent = ''; }, ''); b.setAttribute('aria-pressed', picked.has(id)); return b; }));
+  }
+  words.oninput = () => { err.textContent = ''; suggest(); }; words.onkeydown = e => { if (e.key === 'Enter') e.preventDefault(); };
+  $('#s-days').replaceChildren(...DAYS.map(([n, t, full]) => { const b = btn(t, () => { days = days.includes(n) ? days.filter(x => x !== n) : [...days, n]; time(); }, ''); b.dataset.n = n; b.setAttribute('aria-label', full); return b; }));
+  $('#s-mins').replaceChildren(...S.CHOICES.slice(0, 5).map(n => { const b = btn(String(n), () => { mins = n; time(); }, ''); b.dataset.n = n; b.setAttribute('aria-label', n + ' minutes'); return b; }));
+  function time() { press($('#s-days'), b => days.includes(+b.dataset.n)); press($('#s-mins'), b => +b.dataset.n === mins); $('#s-week').textContent = days.length ? `That’s ${hours(days.length * mins)} a week.` : 'Pick at least one day.'; err.textContent = ''; }
+  function openForm(goal, start) { // a new goal, or one to change
+    const s = store.study() || S.blank(); editing = goal || null; days = [...s.days]; mins = s.mins; err.textContent = ''; date.min = S.today(); date.value = goal?.date || ''; kind = goal ? goal.kind : start?.kind || ''; if (kind === 'job' && !job()) kind = 'own'; picked = new Set(goal ? goal.targets : start?.ids || []); offered = []; words.value = goal && kind === 'own' ? goal.title : start?.text || '';
+    if (start?.kind === 'job' && job()?.date > S.today()) date.value = job().date; title('W', 'hat do you want to explain?'); lead.textContent = 'Pick a goal. You get a route through the map, and one thing to do each day.'; $('#s-go').textContent = goal ? 'Save' : 'Show me the route'; $('#s-cancel').hidden = !store.study()?.goals.length; kinds(); offer(); time(); screen('form');
+  }
+  form.onsubmit = e => {
+    e.preventDefault(); const j = job(), targets = kind === 'own' ? [...picked] : kind === 'job' ? j.ids : kind ? S.targetsOf(kind) : [];
+    const stop = (m, n) => { err.textContent = m; n?.focus(); }; if (!kind) return stop('Pick what you’re studying for first.', $('#s-kinds button')); if (!targets.length) return stop('Type what you want to explain, then pick a topic that fits.', words); if (!days.length) return stop('Pick at least one day to study.', $('#s-days button'));
+    if (date.value && date.value <= S.today()) return stop('That date has to be in the future. You can also leave it empty.', date);
+    const text = words.value.trim(), t = kind === 'own' ? (text.length > 2 && text.length <= 44 ? text[0].toUpperCase() + text.slice(1) : listed(targets.slice(0, 3).map(name))) : kind === 'job' ? j.name : KINDS.find(k => k[0] === kind)[1], same = editing && targets.join() === editing.targets.join();
+    draft = { id: editing?.id || 'g' + Date.now(), kind, title: t, targets, core: ROLES.find(r => 'r-' + r.id === kind)?.tiles.map(x => x.id) || [], date: date.value, skip: same ? editing.skip : [], base: same ? editing.base : [], at: editing?.at || Date.now() }; save();
+  };
+  $('#s-cancel').onclick = () => { draw(true); top(); };
+
+  function save() {
+    const s = store.study() || S.blank(); s.days = days; s.mins = mins; s.goals = [...s.goals.filter(g => g.id !== draft.id), S.settle(draft, store.recalls())]; store.setStudy(s); draft = editing = null; short = false; changed(); draw(true); top(); say('Your route is ready');
+  }
+
+  function draw(force) {
+    const s = store.study(); if (!s?.goals.length) { if (force || shown !== 'form' && shown !== 'check') openForm(); return; } if (!force && (shown === 'form' || shown === 'check')) return;
+    const p = plan(), now = S.today(), last = Object.keys(s.log).sort().at(-1), away = last && S.gap(last, now) > 3 && p.state === 'go' && !s.log[now], near = p.goals.find(g => g.ids.length) || p.goals[0], total = [...new Set(p.goals.flatMap(g => g.all))], done = total.length - p.order.length;
+    screen('view'); $('#s-when').textContent = nice(now, { weekday: 'long', day: 'numeric', month: 'long' }); const t = away ? 'Welcome back.' : p.state === 'go' ? (s.log[now] ? 'One more thing.' : 'One thing today.') : p.state === 'done' ? 'Done for today.' : p.state === 'rest' ? 'Rest today.' : 'You can explain all of it.'; title(t[0], t.slice(1));
+    lead.textContent = (away ? 'Nothing is late. I moved everything along, starting from today. ' : '') + (near.ids.length ? `${near.goal.title}${near.left > 0 ? `, ${plural(near.left, 'day')} to go` : ''}. ${near.done ? `${near.done} of ${near.all.length} topics explained.` : `${plural(near.all.length, 'topic')} to explain.`}${near.late || near.finish === '9999' ? '' : ` You’d finish ${nice(near.finish)}.`}` : 'Say each one again when it comes back, so it stays that way.');
+  }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && root.classList.contains('on') && shown === 'view') draw(); }); // the page may have been open overnight
+
+  return { root, draw: () => draw(), start(kind, ids) { openForm(null, { kind, ids }); }, plan,
+  };
+}

@@ -28,6 +28,7 @@ button.pill:hover{background:#fff}
 #stage{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;user-select:none;-webkit-user-select:none}
 </style>
 <link rel="stylesheet" href="src/yours.css">
+<link rel="stylesheet" href="src/study.css">
 <link rel="stylesheet" href="src/focus.css">
 </head>
 <body>
@@ -50,7 +51,7 @@ header div{display:flex;gap:8px}header button,header a{pointer-events:auto}.hush
 #sound{padding:0 13px}#sound svg{width:19px;height:19px}#sound[aria-pressed=false] .w,#sound[aria-pressed=true] .x{display:none}
 #nav{padding:0 5px;gap:0}#nav a{color:inherit;text-decoration:none;font-weight:600;padding:6px 15px;border-radius:99px;transition:background .4s}#nav a:hover{background:var(--mint)}#nav a[aria-current]{background:var(--pine);color:var(--white)}
 </style>
-<header><button class="pill" id="home" type="button"><span id="logo">Second Why</span></button><div><button class="pill f" id="skip" type="button" inert>Skip</button><nav class="pill f" id="nav" aria-label="Pages" inert><a href="#yours" data-v="yours">Yours</a><a href="#practice" data-v="practice" aria-current>Practice</a><a href="#focus" data-v="focus">Focus</a><a href="#map" data-v="map">Map</a><a href="#library" data-v="library">Library</a></nav><button class="pill" id="sound" type="button" aria-pressed="false" aria-label="Sound" title="Turn sound on"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7.500h3L10 4v12l-4-3.500H3z"/><path class="w" d="M13 7.500a3.500 3.500 0 0 1 0 5M15.300 5.200a7 7 0 0 1 0 9.600"/><path class="x" d="m13.500 8 4 4m0-4-4 4"/></svg></button></div></header>
+<header><button class="pill" id="home" type="button"><span id="logo">Second Why</span></button><div><button class="pill f" id="skip" type="button" inert>Skip</button><nav class="pill f" id="nav" aria-label="Pages" inert><a href="#study" data-v="study">Study</a><a href="#yours" data-v="yours">Yours</a><a href="#practice" data-v="practice" aria-current>Practice</a><a href="#focus" data-v="focus">Focus</a><a href="#map" data-v="map">Map</a><a href="#library" data-v="library">Library</a></nav><button class="pill" id="sound" type="button" aria-pressed="false" aria-label="Sound" title="Turn sound on"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7.500h3L10 4v12l-4-3.500H3z"/><path class="w" d="M13 7.500a3.500 3.500 0 0 1 0 5M15.300 5.200a7 7 0 0 1 0 9.600"/><path class="x" d="m13.500 8 4 4m0-4-4 4"/></svg></button></div></header>
 
 <style>
 #hold{left:50%;top:50%;width:92px;height:92px;margin:-46px;border-radius:50%;z-index:5;font-weight:600;transform:scale(.6);touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;background:rgba(252,252,252,.5);border:1px solid rgba(255,255,255,.95);box-shadow:0 10px 40px rgba(28,72,57,.16),inset 0 1px 0 #fff;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
@@ -173,6 +174,22 @@ body.plain #list{display:grid;gap:10px;max-width:760px;margin:96px auto 40px;pad
     <h3 class="big">Your six questions</h3><ul id="p-qs"></ul>
     <div class="row left"><button class="pill" id="p-path" type="button">Show my plan on the map</button><button class="pill" id="p-glass" type="button">Put them on the glass</button><button class="pill" id="p-edit" type="button">Change my details</button></div>
     <button class="link" id="p-del" type="button">Delete my resume and plan</button>
+  </div>
+</section>
+
+<section class="f sheet" id="study" inert aria-label="Your study plan">
+  <p id="s-when"></p>
+  <div id="s-head"><h2 tabindex="-1"></h2><p class="lead" id="s-lead"></p></div>
+  <form id="s-form" novalidate>
+    <div class="field"><h3 id="s-l1">I’m studying for</h3><div class="chips" id="s-kinds" role="group" aria-labelledby="s-l1"></div>
+      <div id="s-own" hidden><label class="sr" for="s-words">What you want to explain</label><input id="s-words" type="text" maxlength="120" autocomplete="off" placeholder="What do you want to explain?"><p class="sub" id="s-note" aria-live="polite"></p><div class="chips" id="s-topics" role="group" aria-label="Topics for this goal"></div></div></div>
+    <div class="field"><h3 id="s-l2">Days I can study</h3><div class="chips" id="s-days" role="group" aria-labelledby="s-l2"></div></div>
+    <div class="s-two"><div class="field"><h3 id="s-l3">Minutes a day</h3><div class="chips" id="s-mins" role="group" aria-labelledby="s-l3"></div><p class="sub" id="s-week" aria-live="polite"></p></div>
+    <div class="field short"><label for="s-date">By when, if there’s a date</label><input id="s-date" type="date"></div></div>
+    <p id="s-err" role="alert"></p>
+    <div class="row left"><button class="pill dark" id="s-go" type="submit">Show me the route</button><button class="pill" id="s-cancel" type="button" hidden>Cancel</button></div>
+  </form>
+  <div id="s-view" hidden>
   </div>
 </section>
 

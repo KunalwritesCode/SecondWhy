@@ -7,6 +7,7 @@ import { MapUi } from './mapui.js';
 import { buildLibrary } from './library.js';
 import { buildYours } from './yours.js';
 import { buildRoom } from './room.js';
+import { buildStudy } from './studyui.js';
 import { buildFocus } from './focusroom.js';
 import { asRole } from './plan.js';
 import * as sfx from './sound.js';
@@ -16,7 +17,7 @@ const el = { load: $('#load'), hold: $('#hold'), ring: $('#hold circle'), hint: 
 const show = (e, v) => { e.classList.toggle('on', v); e.inert = !v; };
 const say = t => { el.live.textContent = t; };
 const T = s => calm ? Math.min(s, .25) : s;
-let S, P, state = 'load', holding = false, cur = null, breaking = null, hovered = null, drag = null, vel = 0, slow = 0, frames = 0, asked = 0, slot = 'A', early = null, role = ROLES[0], met = false, ui = null, lib = null, yours = null, room = null, desk = null, voice = null, sheet = null, far = 0, before = 'practice', frozen = false;
+let S, P, state = 'load', holding = false, cur = null, breaking = null, hovered = null, drag = null, vel = 0, slow = 0, frames = 0, asked = 0, slot = 'A', early = null, role = ROLES[0], met = false, ui = null, lib = null, yours = null, room = null, desk = null, study = null, voice = null, sheet = null, far = 0, before = 'practice', frozen = false;
 
 function plain() { // no WebGL, or the 3D failed to load: the questions still work
   document.body.classList.add('plain'); el.load.remove(); state = 'plain';
@@ -32,6 +33,7 @@ async function boot() {
   S.update(0); S.render(); addEventListener('resize', () => S.resize());
   if (window.SW_DEBUG) { gsap.ticker.remove(gsap.updateRoot); let t = 0; window.SW = { S, P, get state() { return state; }, step(sec) { for (let k = 0; k < sec * 30; k++) { t += 1 / 30; gsap.updateRoot(t); tick(1 / 30); } S.render(); } }; window.ready = 1; }
   else { let last = performance.now(); requestAnimationFrame(function f(n) { if (frozen) { last = n; return requestAnimationFrame(f); } const slowly = state === 'desk' && desk.still; if (slowly && n - last < 60) return requestAnimationFrame(f); const dt = Math.min(.07, (n - last) / 1000), raw = n - last; last = n; tick(dt); S.render(); if (!slowly) quality(raw); requestAnimationFrame(f); }); }
+  study = buildStudy({ say, changed: () => { if (S.mode === 'map') ui.refresh(); } });
   ui = new MapUi({ S, calm, say, sfx, onPractice: practice });
   addEventListener('resize', () => ui.resize()); addEventListener('hashchange', route);
   yours = buildYours({ say, topic: id => toMap(id), start: ids => toRoom(ids), showPath: ids => toMap(null, ids), onGlass: () => glass(), changed: roleButtons });
@@ -39,8 +41,8 @@ async function boot() {
   window.claude?.use?.('tts')?.then(t => { voice = t; }).catch(() => { });
   desk = buildFocus({ S, P, calm, say, onSheet: name => { desk.sheet(name); openSheet($('#' + name), name); }, onStart: () => { }, changed: () => { if (S.mode === 'map') ui.refresh(); }, tts: () => voice });
   document.querySelectorAll('.sheet .back').forEach(b => { b.onclick = () => toDesk(); }); $('#t-focus').onclick = () => toDesk(ui.topic);
-  store.connect(() => { roleButtons(); yours.draw(); progress(); desk.refresh(); });
-  if (/^#(map|library|yours|focus|listen|week|topic-)/.test(location.hash)) { el.load.classList.add('gone'); P.mist = .5; P.petals = 1; state = 'ready'; route(); } else open();
+  store.connect(() => { roleButtons(); yours.draw(); study.draw(); progress(); desk.refresh(); });
+  if (/^#(map|library|study|yours|focus|listen|week|topic-)/.test(location.hash)) { el.load.classList.add('gone'); P.mist = .5; P.petals = 1; state = 'ready'; route(); } else open();
 }
 
 // Titles sit in two slots, so one can dissolve while the next sharpens out of the light.
@@ -183,7 +185,7 @@ function restart() { store.clearRole(role.id); resume(role); }
 const mark = v => { el.nav.querySelectorAll('a').forEach(a => a.toggleAttribute('aria-current', a.dataset.v === v)); document.body.dataset.view = v; };
 const setHash = h => { if (location.hash !== h) history.replaceState(null, '', h || location.pathname + location.search); };
 function route() {
-  const h = location.hash.slice(1); if (h === 'library') library(); else if (h === 'yours') toYours(); else if (h === 'focus') toDesk(); else if (h === 'listen' || h === 'week') { desk.sheet(h); openSheet($('#' + h), h); } else if (h === 'map') toMap(); else if (h.startsWith('topic-')) toMap(h.slice(6)); else if (h === 'practice') practice();
+  const h = location.hash.slice(1); if (h === 'library') library(); else if (h === 'study') toStudy(); else if (h === 'yours') toYours(); else if (h === 'focus') toDesk(); else if (h === 'listen' || h === 'week') { desk.sheet(h); openSheet($('#' + h), h); } else if (h === 'map') toMap(); else if (h.startsWith('topic-')) toMap(h.slice(6)); else if (h === 'practice') practice();
 }
 function hideHands() { room?.shut(); desk?.close(); Object.assign(P, { disc: 0, dusk: 0 }); [el.hold, el.hint, el.skip, el.hits, el.bar, el.ask, el.card, el.end].forEach(e => show(e, false)); hovered = drag = null; }
 const busy = () => ['snap', 'swap', 'crack', 'mend', 'fly', 'load'].includes(state);
@@ -213,7 +215,7 @@ function practice() {
     else { Object.assign(P, { mist: 1, intro: 0, hold: 0, shut: 0, touch: 0, white: 0 }); show(el.nav, false); open(); }
   });
 }
-// The library and "Yours" are sheets over a still picture of the valley.
+// The library, "Study" and "Yours" are sheets over a still picture of the valley.
 function openSheet(node, name) {
   if (busy() || (sheet === node && frozen)) return; early?.kill(); if (frozen) show(sheet, false);
   else if (S.mode === 'map') { before = 'map'; ui.show(false); } else { if (state === 'room' || S.mode === 'valley') far = 1; before = S.mode === 'valley' ? 'desk' : 'practice'; hideHands(); if (state === 'focus' || state === 'card') { breaking?.kill(); S.tiles.forEach(t => { if (t.u.uT.value > 0) t.reset(); t.dim = t.focus = 0; }); cur = null; } }
@@ -224,6 +226,7 @@ function openSheet(node, name) {
 function closeSheet() { if (!frozen) return; frozen = false; show(sheet, false); sheet = null; state = before === 'map' ? 'map' : 'orbit-back'; }
 const library = () => openSheet(lib ||= buildLibrary({ topic: id => toMap(id) }), 'library');
 function toYours() { yours.draw(); openSheet(yours.root, 'yours'); }
+function toStudy(keep) { if (!keep) study.draw(); openSheet(study.root, 'study'); }
 
 // --- the Focus room: only the valley, with the sun as the clock
 function toDesk(topic) {
@@ -285,7 +288,7 @@ function buildUi() {
       b.onpointerenter = e => { if (e.pointerType === 'mouse') hovered = t; }; b.onpointerleave = () => { if (hovered === t) hovered = null; }; b.onfocus = () => { if (b.matches(':focus-visible')) hovered = t; }; b.onblur = () => { if (hovered === t) hovered = null; };
       b.onclick = e => { if (moved) { moved = false; return; } if (state === 'orbit') select(t); else if (state === 'focus' && cur === t) e.detail ? crackIt(e.clientX, e.clientY) : crackIt(); }; el.hits.append(b); }); });
   el.crack.onclick = () => crackIt(); el.back.onclick = unselect; $('#c-close').onclick = closeCard; el.again.onclick = restart; el.see.onclick = () => toMap(); $('#home').onclick = () => { if (state !== 'load') practice(); };
-  el.nav.querySelectorAll('a').forEach(a => { a.onclick = e => { e.preventDefault(); ({ practice, map: () => toMap(), library, yours: toYours, focus: () => toDesk() })[a.dataset.v](); }; }); el.next.onclick = () => resume(following());
+  el.nav.querySelectorAll('a').forEach(a => { a.onclick = e => { e.preventDefault(); ({ practice, map: () => toMap(), library, study: () => toStudy(), yours: toYours, focus: () => toDesk() })[a.dataset.v](); }; }); el.next.onclick = () => resume(following());
   addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (state === 'sheet') before === 'map' ? toMap() : before === 'desk' ? toDesk() : practice(); else if (state === 'desk') return; else if (state === 'room') $('#r-leave').click(); else if (state === 'map') ui.back(); else state === 'card' ? closeCard() : unselect(); });
 }
 boot();
