@@ -19,6 +19,15 @@ test('all the minutes a topic needs are planned', () => { const s = plan(goal('r
 test('miss two weeks and nothing is late: the same work starts again from today', () => {
   const s = plan(goal('rag')), a = S.schedule(s, {}, NOW), b = S.schedule(s, {}, '2027-01-05'); assert.equal(b.days[0].d, '2027-01-05'); assert.deepEqual(b.order, a.order); assert.equal(b.steps[0].id, a.steps[0].id);
 });
+test('a full day: sit, sit, explain, then it comes back after 3, 10 and 31 days', () => {
+  const s = plan(goal('embed')), r = {}; let d = NOW; const first = S.schedule(s, r, d).steps[0]; assert.equal(first.part, 1); assert.equal(first.id, 'linalg'); assert.equal(first.of, 2);
+  S.sat(s, {}, 'linalg', 30, d); assert.equal(S.schedule(s, r, d).state, 'done'); d = '2026-12-23'; const two = S.schedule(s, r, d).steps[0]; assert.deepEqual([two.id, two.part, two.of, two.last], ['linalg', 2, 2, true]);
+  assert.equal(S.explained(s, r, 'linalg', 'solid', d), '2026-12-26'); r.linalg = 2; assert.equal(s.pace[0].s, 50);
+  const back = S.schedule(s, r, '2026-12-28').steps[0]; assert.deepEqual([back.kind, back.id], ['again', 'linalg']); // 26 is a Saturday
+  assert.equal(S.explained(s, r, 'linalg', 'solid', '2026-12-28'), '2027-01-04'); assert.equal(S.explained(s, r, 'linalg', 'solid', '2027-01-04'), '2027-01-25'); assert.equal(S.explained(s, r, 'linalg', 'solid', '2027-01-25'), ''); assert.ok(!s.again.linalg);
+});
+test('a topic that slips comes back onto the route as half the work', () => { const s = plan(goal('embed')), r = { linalg: 2 }; s.again.linalg = { wins: 2, due: NOW }; S.explained(s, r, 'linalg', 'shaky', NOW); r.linalg = 1; const p = S.schedule(s, r, NOW); assert.ok(p.order.includes('linalg')); assert.equal(S.minutes('linalg', s, r), 25); });
+test('not explained yet leaves at least ten more minutes', () => { const s = plan(goal('prob')); S.explained(s, {}, 'prob', 'not', NOW); assert.equal(S.schedule(s, {}, NOW).order[0], 'prob'); assert.equal(S.minutes('prob', s, {}), 10); });
 test('the ten-minute day counts and ends the day', () => { const s = plan(goal('rag')), id = S.schedule(s, {}, NOW).steps[0].id; S.sat(s, {}, id, S.SHORT, NOW, true); const p = S.schedule(s, {}, NOW); assert.equal(p.state, 'done'); assert.equal(p.steps.length, 0); S.more(s, NOW); assert.equal(S.schedule(s, {}, NOW).state, 'go'); });
 test('a rest day says so, and you can still study', () => { const s = plan(goal('rag'), { days: [1] }); assert.equal(S.schedule(s, {}, NOW).state, 'rest'); S.more(s, NOW); const p = S.schedule(s, {}, NOW); assert.equal(p.state, 'go'); assert.equal(p.room, 30); });
 test('keep going gives a full session, however many times you press it', () => { const s = plan(goal('rag')); for (let i = 0; i < 4; i++) { const p = S.schedule(s, {}, NOW); assert.equal(p.state, 'go'); assert.equal(p.room, 30); S.sat(s, {}, p.steps[0].id, 30, NOW); assert.equal(S.schedule(s, {}, NOW).state, 'done'); S.more(s, NOW); } });

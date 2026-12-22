@@ -68,9 +68,25 @@ export function schedule(study, recall, now = today()) {
 }
 
 // --- what you did
+const forgetTime = (s, id) => { for (const k of ['spent', 'parts', 'size']) delete s[k][id]; };
 const log = (s, now, m) => { s.log[now] = (s.log[now] || 0) + m; const k = Object.keys(s.log).sort(); while (k.length > 120) delete s.log[k.shift()]; };
 export function sat(study, recall, id, m, now = today(), close) { // time spent, not explained yet
   log(study, now, m); study.size[id] ??= guess(id, recall); // the guess it started with, so turning shaky halfway doesn't look like being slow
   study.spent[id] = (study.spent[id] || 0) + m; study.parts[id] = (study.parts[id] || 0) + 1; if (close) study.closed = now;
 }
 export function more(study, now = today()) { study.closed = ''; study.more = { d: now, m: (study.more?.d === now ? study.more.m : 0) + study.mins }; const base = (study.days.includes(weekday(now)) ? study.mins : 0) + study.more.m - (study.log[now] || 0); if (base < study.mins) study.more.m += study.mins - base; }
+// You explained it. Call this before the map's colour changes, because the guess depends on it.
+export function explained(study, recall, id, verdict, now = today()) {
+  const again = study.again[id];
+  if (recall[id] === 2 && again) { // a topic that came back
+    log(study, now, REVIEW); study.seen = { d: now, n: (study.seen?.d === now ? study.seen.n : 0) + 1 };
+    if (verdict !== 'solid') { delete study.again[id]; return ''; } const wins = again.wins + 1; if (wins > WAITS.length) { delete study.again[id]; return ''; }
+    study.again[id] = { wins, due: add(now, WAITS[wins - 1]) }; return study.again[id].due;
+  }
+  const plan = schedule(study, recall, now), m = Math.min(minutes(id, study, recall), plan.room || study.mins); sat(study, recall, id, m, now);
+  if (verdict !== 'solid') return '';
+  study.pace.push({ e: study.size[id], s: study.spent[id] }); study.pace = study.pace.slice(-20); forgetTime(study, id); if (study.first === id) study.first = '';
+  study.again[id] = { wins: 1, due: add(now, WAITS[0]) }; return study.again[id].due;
+}
+// The map's own buttons change what you can explain too.
+export function recalled(study, id, v, now = today()) { if (v < 2) delete study.again[id]; else if (!study.again[id]) { study.again[id] = { wins: 1, due: add(now, WAITS[0]) }; forgetTime(study, id); if (study.first === id) study.first = ''; } }
