@@ -22,6 +22,19 @@ export const blank = () => ({ goals: [], days: [1, 2, 3, 4, 5], mins: 30, first:
 // A role is not something you study, so its goal is the topics that lead straight to it.
 export const targetsOf = id => byId[id]?.g === 'roles' ? into[id] : byId[id] ? [id] : [];
 
+// --- the route: everything the goal rests on, each topic after the ones it needs
+export function reach(goal, recall) { // topic -> how many steps it is from the goal. Stops at what you can already explain.
+  const far = new Map(), out = new Set(goal.skip || []), ok = id => recall[id] !== 2 && !out.has(id); let edge = goal.targets.filter(ok), n = 0;
+  edge.forEach(id => far.set(id, 0)); while (edge.length) { n++; edge = edge.flatMap(id => into[id]).filter(id => ok(id) && !far.has(id) && far.set(id, n)); } return far;
+}
+export function routeOf(goal, recall, study = blank()) {
+  const far = reach(goal, recall), done = new Set(), out = [], under = id => { const s = new Set(); (function go(x) { if (s.has(x) || done.has(x) || !far.has(x)) return; s.add(x); into[x].forEach(go); })(id); return s; };
+  const put = id => { if (done.has(id) || !far.has(id)) return; done.add(id); into[id].forEach(put); out.push(id); };
+  let left = goal.targets.filter(id => far.has(id)); const cost = id => [...under(id)].reduce((s, x) => s + minutes(x, study, recall), 0);
+  while (left.length) { left.sort((a, b) => cost(a) - cost(b)); put(left.shift()); left = left.filter(id => !done.has(id)); } // the quickest win first
+  return out;
+}
+
 // --- time
 export function pace(study) { const p = study.pace.slice(-8); if (p.length < 3) return 1; const e = p.reduce((s, x) => s + x.e, 0), t = p.reduce((s, x) => s + x.s, 0); return Math.min(2, Math.max(.5, t / e)); }
 const guess = (id, recall) => MINUTES[SIZE[id] || 'medium'] * (recall[id] === 1 ? .5 : 1); // shaky means half the work is done
