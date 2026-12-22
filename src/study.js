@@ -67,6 +67,18 @@ export function schedule(study, recall, now = today()) {
     goals: goals.map(g => { const ids = need[g.id], all = [...new Set([...(g.base || []), ...ids])].filter(id => !(g.skip || []).includes(id)), finish = ids.reduce((m, id) => !end[id] ? '9999' : end[id] > m ? end[id] : m, ids.length ? '' : now); return { goal: g, ids, all, done: all.length - ids.length, finish, left: g.date ? gap(now, g.date) : null, late: !!(ids.length && g.date && finish >= g.date) }; }) };
 }
 
+// --- when it doesn't fit: honest ways out, each one checked by planning it again.
+// Topics go in this order: the furthest from the goal first, and the ones interviews for that role ask about last.
+const same = x => JSON.parse(JSON.stringify(x));
+export function ways(study, recall, goalId, now = today()) {
+  const fits = s => !schedule(s, recall, now).goals.find(g => g.goal.id === goalId).late, g = study.goals.find(x => x.id === goalId), plan = schedule(study, recall, now).goals.find(x => x.goal.id === goalId), out = {};
+  out.mins = CHOICES.find(m => m > study.mins && fits({ ...study, mins: m })) || null;
+  const far = reach(g, recall), core = id => (g.core || []).includes(id) ? 1 : 0, can = [...far].filter(([, n]) => n > 0).sort((a, b) => core(a[0]) - core(b[0]) || b[1] - a[1] || minutes(b[0], study, recall) - minutes(a[0], study, recall)).map(x => x[0]), t = same(study), me = t.goals.find(x => x.id === goalId), drop = [];
+  me.skip = me.skip || []; out.drop = null; for (const id of can) { me.skip.push(id); drop.push(id); if (fits(t)) { out.drop = drop; break; } }
+  if (out.drop) for (const id of [...drop].reverse()) { me.skip = [...(g.skip || []), ...out.drop.filter(x => x !== id)]; if (fits(t)) out.drop = out.drop.filter(x => x !== id); } // put back any that fit after all
+  out.gone = null; if (out.drop) { const left = reach({ ...g, skip: [...(g.skip || []), ...out.drop] }, recall); out.gone = plan.ids.filter(id => !left.has(id)); } // leaving one out also removes what only led to it
+  out.date = plan.finish < '9999' ? add(plan.finish, 1) : null; return out;
+}
 // --- what you did
 const forgetTime = (s, id) => { for (const k of ['spent', 'parts', 'size']) delete s[k][id]; };
 const log = (s, now, m) => { s.log[now] = (s.log[now] || 0) + m; const k = Object.keys(s.log).sort(); while (k.length > 120) delete s.log[k.shift()]; };
