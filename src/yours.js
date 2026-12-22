@@ -16,6 +16,10 @@ const SAMPLE = {
 export function buildYours({ start, topic, showPath, onGlass, say, changed }) {
   const root = $('#yours'), form = $('#y-form'), view = $('#y-plan'), err = $('#y-err'), go = $('#y-go'), box = { resume: $('#y-resume'), job: $('#y-job') }, date = $('#y-date'), list = $('#y-notes');
   let notes = [], run = null;
+  // The page's own words are true without Claude. Where Claude is here, say what changes.
+  ai.ready().then(on => { if (!on) return;
+    $('#y-intro .lead').textContent = 'Add your resume and one job post. You get the topics that matter, and six questions about your own work.';
+    $('#y-form .fine').textContent = 'Files are read in your browser. When you press the button, the text goes to Claude on your own account. It’s saved privately for you, and you can delete it any time.'; });
 
   // --- the form
   const saveDraft = () => { store.draft.set('resume', box.resume.value); store.draft.set('job', box.job.value); store.draft.set('date', date.value); store.draft.set('notes', notes.length ? JSON.stringify(notes) : ''); };

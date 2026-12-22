@@ -152,7 +152,7 @@ body.plain #list{display:grid;gap:10px;max-width:760px;margin:96px auto 40px;pad
 @media(max-width:600px){body[data-view] #logo{font-size:0}body[data-view] #logo::before{content:"";display:block;width:18px;height:18px;background:var(--leaf);clip-path:polygon(50% 0,60% 40%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 40%)}body[data-view] #home{padding:0 13px}#nav a{padding:6px 9px;font-size:15px}#pips{display:none}#dock button{padding:0 11px}}
 </style>
 <section class="f sheet" id="yours" inert aria-label="Your interview">
-  <div id="y-intro"><h2 tabindex="-1"><i>B</i>ring the job you want.</h2><p class="lead">Add your resume and one job post. You get the topics that matter, and six questions about your own work.</p></div>
+  <div id="y-intro"><h2 tabindex="-1"><i>B</i>ring the job you want.</h2><p class="lead">Add your resume and one job post. You get the topics that matter, and six questions to practise.</p></div>
   <form id="y-form" novalidate>
     <div class="two-up">
       <div class="field" data-drop="resume"><label for="y-resume">Your resume</label><textarea id="y-resume" rows="11" placeholder="Paste it here, or drop a file"></textarea><label class="file pill">Choose a file<input type="file" accept=".pdf,.docx,.txt,.md" data-for="resume" class="sr"></label></div>
@@ -163,7 +163,7 @@ body.plain #list{display:grid;gap:10px;max-width:760px;margin:96px auto 40px;pad
     <p id="y-err" role="alert"></p>
     <div class="row left"><button class="pill dark" id="y-go" type="submit">Build my plan</button><button class="pill" id="y-cancel" type="button" hidden>Cancel</button><button class="link" id="y-sample" type="button">Try it with a made-up person</button></div>
     <p id="y-wait" hidden><span></span>Reading closely. This can take a minute.</p>
-    <p class="fine">Files are read in your browser. When you press the button, the text goes to Claude on your own account. It’s saved privately for you, and you can delete it any time.</p>
+    <p class="fine">Everything stays in this browser. Nothing you add is uploaded, and you can delete it any time.</p>
   </form>
   <div id="y-plan" hidden>
     <p id="p-when"></p><h2 id="p-title" tabindex="-1"></h2><p class="lead" id="p-sum"></p>
