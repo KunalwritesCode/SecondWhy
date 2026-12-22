@@ -13,7 +13,7 @@ import { asRole } from './plan.js';
 import * as sfx from './sound.js';
 
 const $ = s => document.querySelector(s), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const el = { load: $('#load'), hold: $('#hold'), ring: $('#hold circle'), hint: $('#hint'), skip: $('#skip'), sound: $('#sound'), hits: $('#hits'), bar: $('#bar'), pips: $('#pips'), count: $('#count'), ask: $('#ask'), crack: $('#crack'), roles: $('#roles'), next: $('#next'), nav: $('#nav'), see: $('#see'), back: $('#back'), card: $('#card'), end: $('#end'), again: $('#again'), live: $('#live') };
+const el = { load: $('#load'), hold: $('#hold'), ring: $('#hold circle'), hint: $('#hint'), sound: $('#sound'), hits: $('#hits'), bar: $('#bar'), pips: $('#pips'), count: $('#count'), ask: $('#ask'), crack: $('#crack'), roles: $('#roles'), next: $('#next'), nav: $('#nav'), see: $('#see'), back: $('#back'), card: $('#card'), end: $('#end'), again: $('#again'), live: $('#live') };
 const show = (e, v) => { e.classList.toggle('on', v); e.inert = !v; };
 const say = t => { el.live.textContent = t; };
 const T = s => calm ? Math.min(s, .25) : s;
@@ -98,7 +98,7 @@ function press(v) { if (v && (state === 'gap' || state === 'hold')) { holding = 
 function contact() {
   met = true; mark('practice'); setHash('#practice');
   dress();
-  state = 'snap'; holding = false; sfx.strain(0); [el.hold, el.hint, el.skip].forEach(e => show(e, false)); el.hold.classList.remove('down');
+  state = 'snap'; holding = false; sfx.strain(0); [el.hold, el.hint].forEach(e => show(e, false)); el.hold.classList.remove('down');
   title(null, 0, 0, .8); const tl = gsap.timeline();
   tl.to(P, { hold: 1, shut: 1, duration: T(.42), ease: 'power3.in' }).to(P, { shiver: 0, touch: 1, duration: T(.3) }, '<.1')
     .add(() => { sfx.hit(); if (!calm) gsap.fromTo(P, { jolt: .6 }, { jolt: 0, duration: .9, ease: 'power2.out' }); })
@@ -190,11 +190,11 @@ const setHash = h => { if (location.hash !== h) history.replaceState(null, '', h
 function route() {
   const h = location.hash.slice(1); if (h === 'library') library(); else if (h === 'study') toStudy(); else if (h === 'yours') toYours(); else if (h === 'focus') toDesk(); else if (h === 'listen' || h === 'week') { desk.sheet(h); openSheet($('#' + h), h); } else if (h === 'map') toMap(); else if (h.startsWith('topic-')) toMap(h.slice(6)); else if (h === 'practice') practice();
 }
-function hideHands() { gsap.killTweensOf([S.bg.f.sA.value, S.bg.f.sB.value]); room?.shut(); desk?.close(); Object.assign(P, { disc: 0, dusk: 0 }); [el.hold, el.hint, el.skip, el.hits, el.bar, el.ask, el.card, el.end].forEach(e => show(e, false)); hovered = drag = null; }
+function hideHands() { gsap.killTweensOf([S.bg.f.sA.value, S.bg.f.sB.value]); room?.shut(); desk?.close(); Object.assign(P, { disc: 0, dusk: 0 }); [el.hold, el.hint, el.hits, el.bar, el.ask, el.card, el.end].forEach(e => show(e, false)); hovered = drag = null; }
 const tidy = () => { if (state === 'focus' || state === 'card') { breaking?.kill(); S.tiles.forEach(t => { if (t.u.uT.value > 0) t.reset(); t.dim = t.focus = 0; }); cur = null; } }; // put a picked or cracked glass away
 const busy = () => ['snap', 'swap', 'crack', 'mend', 'fly', 'load'].includes(state);
 function enterMap(topic, set) {
-  S.mode = 'map'; state = 'map'; show(el.nav, true); mark('map'); el.skip.classList.remove('on'); [S.bg.f.sA.value, S.bg.f.sB.value].forEach(v => { v.x = 0; });
+  S.mode = 'map'; state = 'map'; show(el.nav, true); mark('map'); [S.bg.f.sA.value, S.bg.f.sB.value].forEach(v => { v.x = 0; });
   gsap.to(P, { mist: .30, duration: T(1) }); ui.enter(topic); if (set) lit(set); else say('Topic map. Eight groups, from maths to roles.');
 }
 const lit = set => set === 'route' ? ui.showRoute() : ui.showSet(set, 'Your plan on the map');
@@ -225,7 +225,7 @@ function practice() { // always ends on the six glasses, whether or not you held
 function openSheet(node, name) {
   if (busy() || (sheet === node && frozen)) return; early?.kill(); if (frozen) show(sheet, false);
   else if (S.mode === 'map') { before = 'map'; ui.show(false); } else { if (state === 'room' || S.mode === 'valley') far = 1; before = S.mode === 'valley' ? 'desk' : 'practice'; hideHands(); tidy(); }
-  sheet = node; state = 'sheet'; mark(name === 'listen' || name === 'week' ? 'focus' : name); show(el.nav, true); show(el.skip, false); setHash('#' + name); show(node, true); document.body.classList.remove('night');
+  sheet = node; state = 'sheet'; mark(name === 'listen' || name === 'week' ? 'focus' : name); show(el.nav, true); setHash('#' + name); show(node, true); document.body.classList.remove('night');
   if (!frozen) { S.bg.f.sA.value.x = S.bg.f.sB.value.x = 0; gsap.killTweensOf(P); Object.assign(P, { dark: 0, mist: .30, white: 0, flare: 0, petals: 1 }); S.map.group.visible = S.root.visible = S.petals.visible = false; S.bg.u.uMist.value = .3; S.bg.u.uDark.value = S.bg.u.uDisc.value = S.bg.u.uDusk.value = 0; S.bg.f.uWhite.value = 0; S.tiles.forEach(t => { t.group.visible = false; }); S.glow.visible = S.flies.visible = false; S.render(); frozen = true; }
   node.scrollTop = 0; const h = [...node.querySelectorAll('h2')].find(x => x.offsetParent); h?.focus({ preventScroll: true });
 }
@@ -238,7 +238,7 @@ function toStudy(keep) { if (!keep) study.draw(); openSheet(study.root, 'study')
 function toDesk(topic, min) {
   if (busy()) return; closeSheet(); if (state === 'desk') return desk.open(topic, min); early?.kill(); ui.show(false);
   tidy();
-  state = 'swap'; hideHands(); show(el.nav, true); el.skip.classList.remove('on'); mark('focus'); setHash('#focus'); far = 1;
+  state = 'swap'; hideHands(); show(el.nav, true); mark('focus'); setHash('#focus'); far = 1;
   gsap.timeline().to(P, { white: 1, duration: T(.45), ease: 'power2.in' }).add(() => {
     S.mode = 'valley'; gsap.killTweensOf(P); S.bg.f.sA.value.x = S.bg.f.sB.value.x = 0; S.tiles.forEach(t => { t.pop = 0; });
     Object.assign(P, { mist: .5, dark: 0, dusk: 0, disc: 0, sun: .6, hold: 0, shut: 0, touch: 0, shake: 0, back: 0, fly: 0, flare: 0, ring: 1, burst: 0, dawn: 0, petals: .6, white: 1 }); gsap.to(P, { white: 0, duration: T(1.1) }); state = 'desk'; desk.open(topic, min);
@@ -283,7 +283,6 @@ function buildUi() {
   // hold: anywhere on the stage, or the button by keyboard
   const st = $('#stage'); for (const t of [st, el.hold]) { t.addEventListener('pointerdown', e => { if (e.button) return; if (state === 'gap' || state === 'hold') { e.preventDefault(); try { t.setPointerCapture(e.pointerId); } catch { } press(true); } }); for (const k of ['pointerup', 'pointercancel', 'lostpointercapture']) t.addEventListener(k, () => press(false)); t.addEventListener('contextmenu', e => e.preventDefault()); }
   el.hold.addEventListener('keydown', e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); if (!e.repeat) press(true); } }); el.hold.addEventListener('keyup', () => press(false)); el.hold.addEventListener('blur', () => press(false));
-  el.skip.onclick = () => { if (state === 'intro') arrive(); else if (state === 'gap' || state === 'hold') contact(); };
   el.sound.onclick = () => { const v = sfx.toggle(); el.sound.setAttribute('aria-pressed', v); el.sound.title = v ? 'Turn sound off' : 'Turn sound on'; };
   // drag to turn the ring
   const ang = e => Math.atan2(innerHeight / 2 - e.clientY, e.clientX - innerWidth / 2);
