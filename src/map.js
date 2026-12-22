@@ -40,16 +40,16 @@ export class TopicMap {
     const quad = (order, frag, r) => { const q = new THREE.InstancedBufferGeometry(), b = new THREE.PlaneGeometry(2, 2); q.index = b.index; q.setAttribute('position', b.attributes.position); q.instanceCount = N; q.setAttribute('aP', this.aP); q.setAttribute('aS', this.aS);
       const m = new THREE.Mesh(q, new THREE.ShaderMaterial({ uniforms: this.nu, transparent: true, depthWrite: false, depthTest: false, vertexShader: `attribute vec4 aP,aS; varying vec2 v; varying vec4 vS; void main(){ v=position.xy; vS=aS; gl_Position=projectionMatrix*viewMatrix*vec4(aP.xyz+vec3(position.xy*aP.w*${r},0.),1.); }`, fragmentShader: frag })); m.frustumCulled = false; m.renderOrder = order; this.group.add(m); return m; };
     this.aP = new THREE.InstancedBufferAttribute(new Float32Array(N * 4), 4); this.aS = new THREE.InstancedBufferAttribute(new Float32Array(N * 4), 4);
-    this.nu = { white: C('white'), mint: C('mint'), sage: C('sage'), living: C('living'), leaf: C('leaf'), pine: C('pine'), gold: C('gold'), uTime: this.lu.uTime };
+    this.nu = { white: C('white'), mint: C('mint'), sage: C('sage'), living: C('living'), leaf: C('leaf'), pine: C('pine'), gold: C('gold'), amber: C('#C8932B'), uTime: this.lu.uTime };
     quad(2, `varying vec2 v; varying vec4 vS; uniform vec3 white; void main(){ float r=length(v); gl_FragColor=vec4(white,smoothstep(1.,.25,r)*.85*vS.w);
       #include <colorspace_fragment>
     }`, '2.6');
-    quad(3, `varying vec2 v; varying vec4 vS; uniform vec3 white,mint,sage,living,leaf,pine,gold; uniform float uTime;
+    quad(3, `varying vec2 v; varying vec4 vS; uniform vec3 white,mint,sage,living,leaf,pine,gold,amber; uniform float uTime;
       void main(){ float r=length(v); if(r>1.) discard; vec2 p=v/.80; float q=length(p), aa=fwidth(q)*1.2; float z=sqrt(max(0.,1.-min(q*q,1.))); vec3 n=vec3(p,z);
         float shaky=1.-abs(clamp(vS.x,0.,2.)-1.), done=clamp(vS.x-1.,0.,1.); float l=dot(n,normalize(vec3(-.4,.7,.6)))*.5+.5;
         vec3 body=mix(mix(mix(leaf,sage,.62),white,smoothstep(.05,.8,l)),mix(leaf*.8,living*1.05,l),shaky); body=mix(body,mix(pine*.75,leaf,l*.8),done);
         float f=pow(1.-z,2.2); body=mix(body,mix(mix(leaf,living,.35),mint,max(shaky,done)),f*.85); body+=smoothstep(.93,1.,dot(n,normalize(vec3(-.38,.58,.72))))*.85;
-        float ring=smoothstep(.055,.02,abs(r-.94))*vS.y; vec3 rc=mix(leaf,gold,done); float a=max(smoothstep(1.+aa,1.-aa,q),ring); gl_FragColor=vec4(mix(rc,body,smoothstep(1.+aa,1.-aa,q)),a*vS.z);
+        float now=step(1.5,vS.y), rw=max(mix(.055,.075,now),fwidth(r)*1.1), ring=smoothstep(rw,rw*.36,abs(r-.92))*min(vS.y,1.); vec3 rc=mix(mix(leaf,gold,done),amber,now); float a=max(smoothstep(1.+aa,1.-aa,q),ring); gl_FragColor=vec4(mix(rc,body,smoothstep(1.+aa,1.-aa,q)),a*vS.z);
         #include <colorspace_fragment>
       }`, '1.25');
   }
@@ -68,8 +68,8 @@ export class TopicMap {
     TOPICS.forEach((n, i) => { const s = this.spot[i], h = this.home[s.g], [rx, ry] = this.radii(s.g); this.pos[i].set(h.x + s.x * rx + Math.sin(t * .5 + s.s) * .012, h.y + s.y * ry + Math.cos(t * .43 + s.s) * .012, s.z);
       const inF = f && n.g === f, lit = this.litNodes?.has(n.id), quiet = this.litNodes ? !lit : f ? !inF : false;
       this.hot[i] = damp(this.hot[i], this.sel === n.id || this.over === n.id ? 1 : 0, rate * 1.6); this.big[i] = damp(this.big[i], quiet ? .32 : 1, rate);
-      const r = (n.g === 'roles' ? .098 : .068) * (this.port ? 1.05 : 1) * (1 + this.hot[i] * .28) * damp(1, .92, this.open[s.g]), show = THREE.MathUtils.smoothstep(L.uDraw.value * 1.5 - ((this.port ? -h.y : h.x) + 4) / 8 * 1.15, 0, .18);
-      this.aP.setXYZW(i, this.pos[i].x, this.pos[i].y, this.pos[i].z, r * Math.max(.001, show)); this.aS.setXYZW(i, store.recall(n.id), Math.max(this.hot[i], lit ? .8 : 0), this.big[i], this.big[i]); });
+      const r = (n.g === 'roles' ? .098 : .068) * (this.port ? 1.05 : 1) * (1 + this.hot[i] * .28) * damp(1, .92, this.open[s.g]) * (this.now === n.id ? 1.34 + (stage.calm ? 0 : Math.sin(t * 2.1) * .07) : 1), show = THREE.MathUtils.smoothstep(L.uDraw.value * 1.5 - ((this.port ? -h.y : h.x) + 4) / 8 * 1.15, 0, .18);
+      this.aP.setXYZW(i, this.pos[i].x, this.pos[i].y, this.pos[i].z, r * Math.max(.001, show)); this.aS.setXYZW(i, store.recall(n.id), this.now === n.id ? 2 : Math.max(this.hot[i], lit ? .8 : 0), this.big[i], this.big[i]); }); // 2 marks today's topic
     this.aP.needsUpdate = this.aS.needsUpdate = true;
     const any = this.lit.size > 0; L.uDim.value = damp(L.uDim.value, any ? 1 : 0, rate); for (let e = 0; e < E; e++) L.uE.value[e] = damp(L.uE.value[e], this.lit.get(e) || 0, rate * 1.3);
     const v = this.view, q = this.goal, z = 1 - Math.exp(-dt * 3.4); if (stage.calm) Object.assign(v, q); else { v.x = damp(v.x, q.x, z); v.y = damp(v.y, q.y, z); v.h *= Math.pow(q.h / v.h, z); }
