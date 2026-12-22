@@ -1,6 +1,6 @@
 // What you have done and what you added. It is saved in this browser and, on claude.ai,
 // in a private space that only your account can read, so it follows you to your phone.
-import { recalled } from './study.js';
+import { recalled, timed } from './study.js';
 import { mergeLog, nextDue } from './focus-core.js';
 const KEY = 'second-why-1', blank = () => ({ at: 0, done: {}, recall: {}, docs: null, plan: null, focus: null, study: null });
 let data = blank(), ref = null, timer = 0, writing = false, again = false;
@@ -33,7 +33,7 @@ export const focus = () => data.focus = { ...FOCUS, ...data.focus };
 export const setFocus = more => { Object.assign(focus(), more); save(); };
 export function addSessions(list) { // new ones only, oldest first, so the latest answer wins
   const f = focus(), known = new Set(f.log.map(e => e.id)), fresh = list.filter(e => !known.has(e.id)).sort((a, b) => a.at - b.at); if (!fresh.length) return 0;
-  const due = { ...f.due }; for (const e of fresh) { data.recall[e.t] = e.r; due[e.t] = nextDue(due[e.t], e.r, e.at); } setFocus({ log: mergeLog(f.log, fresh), due }); return fresh.length;
+  const due = { ...f.due }; for (const e of fresh) { due[e.t] = nextDue(due[e.t], e.r, e.at); if (data.study) timed(data.study, data.recall, e, due[e.t]); data.recall[e.t] = e.r; } setFocus({ log: mergeLog(f.log, fresh), due }); return fresh.length;
 }
 export const docs = () => data.docs, plan = () => data.plan;
 export const setPlan = (docs, plan) => { data.docs = docs; data.plan = plan; save(); };

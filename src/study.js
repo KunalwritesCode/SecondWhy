@@ -105,6 +105,13 @@ export function explained(study, recall, id, verdict, now = today()) {
   study.pace.push({ e: study.size[id], s: study.spent[id] }); study.pace = study.pace.slice(-20); forgetTime(study, id); if (study.first === id) study.first = '';
   study.again[id] = { wins: 1, due: add(now, WAITS[0]) }; return study.again[id].due;
 }
+// A finished Focus session: real minutes, and your own mark. e is a Focus log entry, due is when it comes back.
+export function timed(study, recall, e, due) {
+  const id = e.t, back = recall[id] === 2 && study.again[id]; if (!back && !schedule(study, recall, e.d).order.includes(id)) { if (e.r === 2) study.again[id] = { ...due }; return; } // not on your route, so today's plan stays as it is
+  log(study, e.d, e.m); if (back) study.seen = { d: e.d, n: (study.seen?.d === e.d ? study.seen.n : 0) + 1 }; else { study.size[id] ??= guess(id, recall); study.spent[id] = (study.spent[id] || 0) + e.m; study.parts[id] = (study.parts[id] || 0) + 1; }
+  if (e.r === 2) { if (!back) { study.pace.push({ e: study.size[id], s: study.spent[id] }); study.pace = study.pace.slice(-20); forgetTime(study, id); if (study.first === id) study.first = ''; } if (due.wins > WAITS.length) delete study.again[id]; else study.again[id] = { ...due }; }
+  else { delete study.again[id]; if (!back && e.p <= SHORT) study.closed = e.d; } // ten minutes counts as a day
+}
 // The map's own buttons change what you can explain too.
 export function recalled(study, id, v, now = today()) { if (v < 2) delete study.again[id]; else if (!study.again[id]) { study.again[id] = { wins: 1, due: add(now, WAITS[0]) }; forgetTime(study, id); if (study.first === id) study.first = ''; } }
 // Why this topic comes now: the next thing on the route that needs it.
