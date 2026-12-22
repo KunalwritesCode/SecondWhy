@@ -42,7 +42,7 @@ export class MapUi {
   }
   showPath(id) {
     this.path = id; if (id) { const role = byId[id].g === 'roles', set = pathTo(id, role ? 1 : 9); this.near = pathTo(id, role ? 1 : 2); this.up = {}; this.settle = 1.6; this.map.focus = null; this.map.light(id, set); this.say(set.size - 1 + (set.size === 2 ? ' topic leads to ' : ' topics lead to ') + byId[id].name); } else { if (this.path === null) this.title = ''; this.map.focus = this.group; this.map.light(this.topic); }
-    if (innerWidth <= 760) show(this.panel, !id); this.refresh(); this.frame();
+    if (innerWidth <= 760) show(this.panel, !id && !!this.topic); this.refresh(); this.frame();
   }
   frame(now) { // leave room for the header, the bar and the panel
     const w = innerWidth, h = innerHeight, small = w <= 760, r = { l: small ? 4 : 20, t: small ? 64 : 70, r: w - (small ? 4 : 20), b: h - 84 };
