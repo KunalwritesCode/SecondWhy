@@ -8,6 +8,7 @@ import { buildLibrary } from './library.js';
 import { buildYours } from './yours.js';
 import { buildRoom } from './room.js';
 import { buildStudy } from './studyui.js';
+import { buildStart } from './start.js';
 import { buildFocus } from './focusroom.js';
 import { asRole } from './plan.js';
 import * as sfx from './sound.js';
@@ -17,7 +18,7 @@ const el = { load: $('#load'), hold: $('#hold'), ring: $('#hold circle'), hint: 
 const show = (e, v) => { e.classList.toggle('on', v); e.inert = !v; };
 const say = t => { el.live.textContent = t; };
 const T = s => calm ? Math.min(s, .25) : s;
-let S, P, state = 'load', holding = false, cur = null, breaking = null, hovered = null, drag = null, vel = 0, slow = 0, frames = 0, asked = 0, slot = 'A', early = null, role = ROLES[0], met = false, ui = null, lib = null, yours = null, room = null, desk = null, study = null, session = null, voice = null, sheet = null, far = 0, before = 'practice', frozen = false;
+let S, P, state = 'load', holding = false, cur = null, breaking = null, hovered = null, drag = null, vel = 0, slow = 0, frames = 0, asked = 0, slot = 'A', early = null, role = ROLES[0], met = false, ui = null, lib = null, yours = null, room = null, desk = null, study = null, start = null, session = null, voice = null, sheet = null, far = 0, before = 'practice', frozen = false;
 
 function plain() { // no WebGL, or the 3D failed to load: the questions still work
   document.body.classList.add('plain'); el.load.remove(); state = 'plain';
@@ -35,6 +36,7 @@ async function boot() {
   else { let last = performance.now(); requestAnimationFrame(function f(n) { if (frozen) { last = n; return requestAnimationFrame(f); } const slowly = state === 'desk' && desk.still; if (slowly && n - last < 60) return requestAnimationFrame(f); const dt = Math.min(.07, (n - last) / 1000), raw = n - last; last = n; tick(dt); S.render(); if (!slowly) quality(raw); requestAnimationFrame(f); }); }
   study = buildStudy({ say, topic: id => toMap(id), explain: s => toRoom([s.questions[0].id], s), focus: (id, min) => toDesk(id, min), showRoute: () => toMap(null, 'route'), changed: () => { if (S.mode === 'map') ui.refresh(); } });
   ui = new MapUi({ S, calm, say, sfx, study, onPractice: practice, onStudy: id => { if (id) study.start(/^r-/.test(id) ? id : 'own', [id]); toStudy(!!id); } });
+  start = buildStart({ study, go: to => goTo({ practice, study: () => toStudy(), yours: toYours }[to]) });
   addEventListener('resize', () => ui.resize()); addEventListener('hashchange', route);
   yours = buildYours({ say, topic: id => toMap(id), start: ids => toRoom(ids), showPath: ids => toMap(null, ids), onGlass: () => glass(), onStudy: () => { study.start('job'); toStudy(true); }, changed: roleButtons });
   room = buildRoom({ say, sfx, close: () => session ? toStudy() : toYours(), thinking, nearer, finish: endRoom });
@@ -56,10 +58,11 @@ function title(text, y, size, time = 1.5) {
 const ask = () => TITLES.ask[S.port ? 1 : 0];
 
 function open() {
-  el.load.classList.add('gone'); state = 'intro'; asked = 0; show(el.nav, true); mark('home');
+  el.load.classList.add('gone'); state = 'intro'; asked = 0; show(el.nav, true); mark('home'); welcome(true);
   gsap.to(P, { petals: 1, duration: T(2.5) }); title(TITLES.open, .03, S.port ? .24 : .42, 1.9); say('You studied it.');
   early = gsap.delayedCall(calm ? 1.2 : 3.1, arrive);
 }
+const welcome = v => { if (v) start.draw(); show(start.root, v); };
 function arrive() {
   if (state !== 'intro') return; state = 'arrive'; early?.kill(); title(ask(), ...spot(), 1.7); say('Can you explain it?');
   gsap.to(P, { mist: .06, duration: T(2.6), ease: 'power2.inOut' }); gsap.to(P, { intro: 1, duration: T(2.8), ease: 'power3.out', delay: T(.35) });
@@ -78,6 +81,7 @@ function tick(dt) {
     const dk = Math.min(1, P.hold * 2.6); P.dark = dk * dk * (3 - 2 * dk); document.body.classList.toggle('night', P.dark > .5);
     const q = holding ? Math.min(QUESTIONS.length - 1, Math.floor(P.hold * QUESTIONS.length)) : P.hold < .12 ? 0 : asked;
     if (q !== asked) { asked = q; title(q ? QUESTIONS[q] : ask(), ...spot(), q ? .7 : 1.1); if (q) sfx.tick(q); }
+    const calmNow = !holding && P.hold < .02; if (calmNow !== start.root.classList.contains('on')) welcome(calmNow); // the words step back while you hold
     el.ring.style.strokeDashoffset = 1 - P.hold; el.hold.style.setProperty('--k', 1 - P.hold * .30);
     sfx.strain(holding ? P.hold : 0);
     if (P.hold >= 1) contact(); else if (!holding && P.hold === 0 && state === 'hold') state = 'gap';
@@ -93,12 +97,12 @@ function tick(dt) {
 // Drop the resolution on slower machines instead of dropping frames.
 function quality(ms) { if (document.hidden || ms > 400) return; slow += ms; if (++frames < 50) return; const avg = slow / frames; slow = frames = 0; if (avg > 25 && S.dpr > .75) S.setQuality(Math.max(.75, S.dpr * .8)); }
 
-function press(v) { if (v && (state === 'gap' || state === 'hold')) { holding = true; state = 'hold'; el.hint.textContent = 'Keep holding'; } else if (!v && holding) { holding = false; el.hint.textContent = P.hold > .5 ? 'So close. Hold again' : 'Hold to close the gap'; } el.hold.classList.toggle('down', holding); }
+function press(v) { if (v && (state === 'gap' || state === 'hold')) { holding = true; state = 'hold'; el.hint.textContent = 'Keep holding'; } else if (!v && holding) { holding = false; el.hint.textContent = P.hold > .5 ? 'So close. Hold again' : 'Hold to try a question'; } el.hold.classList.toggle('down', holding); }
 
 function contact() {
   met = true; mark('practice'); setHash('#practice');
   dress();
-  state = 'snap'; holding = false; sfx.strain(0); [el.hold, el.hint].forEach(e => show(e, false)); el.hold.classList.remove('down');
+  state = 'snap'; holding = false; sfx.strain(0); [el.hold, el.hint, start.root].forEach(e => show(e, false)); el.hold.classList.remove('down');
   title(null, 0, 0, .8); const tl = gsap.timeline();
   tl.to(P, { hold: 1, shut: 1, duration: T(.42), ease: 'power3.in' }).to(P, { shiver: 0, touch: 1, duration: T(.3) }, '<.1')
     .add(() => { sfx.hit(); if (!calm) gsap.fromTo(P, { jolt: .6 }, { jolt: 0, duration: .9, ease: 'power2.out' }); })
@@ -190,7 +194,7 @@ const setHash = h => { if (location.hash !== h) history.replaceState(null, '', h
 function route() {
   const h = location.hash.slice(1); if (h === 'library') library(); else if (h === 'study') toStudy(); else if (h === 'yours') toYours(); else if (h === 'focus') toDesk(); else if (h === 'listen' || h === 'week') { desk.sheet(h); openSheet($('#' + h), h); } else if (h === 'map') toMap(); else if (h.startsWith('topic-')) toMap(h.slice(6)); else if (h === 'practice') practice();
 }
-function hideHands() { gsap.killTweensOf([S.bg.f.sA.value, S.bg.f.sB.value]); room?.shut(); desk?.close(); Object.assign(P, { disc: 0, dusk: 0 }); [el.hold, el.hint, el.hits, el.bar, el.ask, el.card, el.end].forEach(e => show(e, false)); hovered = drag = null; }
+function hideHands() { gsap.killTweensOf([S.bg.f.sA.value, S.bg.f.sB.value]); room?.shut(); desk?.close(); Object.assign(P, { disc: 0, dusk: 0 }); [el.hold, el.hint, start?.root, el.hits, el.bar, el.ask, el.card, el.end].forEach(e => e && show(e, false)); hovered = drag = null; }
 const tidy = () => { if (state === 'focus' || state === 'card') { breaking?.kill(); S.tiles.forEach(t => { if (t.u.uT.value > 0) t.reset(); t.dim = t.focus = 0; }); cur = null; } }; // put a picked or cracked glass away
 const busy = () => ['snap', 'swap', 'crack', 'mend', 'fly', 'load'].includes(state);
 function enterMap(topic, set) {

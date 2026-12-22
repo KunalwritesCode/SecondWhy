@@ -30,6 +30,7 @@ button.pill:hover{background:#fff}
 <link rel="stylesheet" href="src/yours.css">
 <link rel="stylesheet" href="src/study.css">
 <link rel="stylesheet" href="src/focus.css">
+<link rel="stylesheet" href="src/start.css">
 </head>
 <body>
 <h1 class="sr">Second Why. Be ready for the second why.</h1>
@@ -64,8 +65,13 @@ header div{display:flex;gap:8px}header button,header a{pointer-events:auto}.hush
 @keyframes call{from{transform:scale(1);opacity:.5}to{transform:scale(1.6);opacity:0}}
 #hint,#bar,#ask,#end{left:50%;bottom:24px;translate:-50% 0;z-index:6}#hint{pointer-events:none}
 </style>
-<button class="f" id="hold" type="button" inert aria-label="Press and hold to close the gap">Hold<svg viewBox="0 0 110 110" aria-hidden="true"><circle cx="55" cy="55" r="53" pathLength="1"/></svg></button>
-<div class="f pill" id="hint" inert>Hold to close the gap</div>
+<button class="f" id="hold" type="button" inert aria-label="Press and hold to bring the hands together and get a question">Hold<svg viewBox="0 0 110 110" aria-hidden="true"><circle cx="55" cy="55" r="53" pathLength="1"/></svg></button>
+<div class="f pill" id="hint" inert>Hold to try a question</div>
+<section class="f" id="start" inert aria-labelledby="st-h">
+  <h2 id="st-h">Second Why trains you to explain AI out loud, so interviews stop catching you out.</h2>
+  <p>Interviewers ask why, then ask why again. Practise that second why, for FDE, AI/ML and evals roles.</p>
+  <div id="st-ways"></div>
+</section>
 
 <style>
 #hits{position:fixed;inset:0;pointer-events:none;visibility:hidden}#hits.on{visibility:visible}
