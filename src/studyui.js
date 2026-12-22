@@ -3,7 +3,9 @@ import * as store from './store.js';
 import * as S from './study.js';
 import { TOPICS } from './map-data.js';
 import { ROLES } from './content.js';
+import { source } from './sources.js';
 import { findTopics, names } from './search.js';
+import { generic } from './plan.js';
 
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids.flat().filter(k => k != null && k !== false)); return e; };
 const $ = s => document.querySelector(s), byId = Object.fromEntries(TOPICS.map(t => [t.id, t])), name = id => byId[id].name;
@@ -14,7 +16,7 @@ const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`, listed = a => a.lengt
 const btn = (text, onclick, cls = 'pill') => el('button', { type: 'button', className: cls, textContent: text, onclick });
 const KINDS = [['r-fde', 'FDE interviews'], ['r-aiml', 'AI/ML engineer interviews'], ['r-evals', 'Evals interviews']], DAYS = [[1, 'Mon', 'Monday'], [2, 'Tue', 'Tuesday'], [3, 'Wed', 'Wednesday'], [4, 'Thu', 'Thursday'], [5, 'Fri', 'Friday'], [6, 'Sat', 'Saturday'], [0, 'Sun', 'Sunday']];
 
-export function buildStudy({ say, changed }) {
+export function buildStudy({ say, explain, changed }) {
   const root = $('#study'), form = $('#s-form'), check = $('#s-check'), view = $('#s-view'), head = $('#s-head h2'), lead = $('#s-lead'), err = $('#s-err'), own = $('#s-own'), words = $('#s-words'), date = $('#s-date');
   let kind = '', picked = new Set(), offered = [], days, mins, editing = null, draft = null, shown = '', short = false;
   const plan = () => { const s = store.study(); return s && S.schedule(s, store.recalls()); };
@@ -65,14 +67,37 @@ export function buildStudy({ say, changed }) {
     const s = store.study() || S.blank(); s.days = days; s.mins = mins; s.goals = [...s.goals.filter(g => g.id !== draft.id), S.settle(draft, store.recalls())]; store.setStudy(s); draft = editing = null; short = false; changed(); draw(true); top(); say('Your route is ready');
   }
 
+  // --- 3. today
+  const act = (f, msg) => () => { const s = store.study(); f(s); store.setStudy(s); short = false; changed(); draw(true); top(); if (msg) say(msg); };
+  function go(id) { let was = null; explain({ questions: [{ ...generic(byId[id]), id: 'study-' + id, about: byId[id].is }], done: (q, v) => { // if you try again, only the last try counts
+    if (was) { store.setStudy(JSON.parse(was.s)); store.setRecall(id, was.r, true); } else was = { s: JSON.stringify(store.study()), r: store.recall(id) }; return finish(id, v); } }); }
+  function finish(id, v) { // called once the room has a verdict
+    const s = store.study(), back = store.recall(id) === 2, due = S.explained(s, store.recalls(), id, v); store.setRecall(id, v === 'solid' ? 2 : v === 'shaky' || back ? 1 : 0, true); store.setStudy(s); changed();
+    const now = S.today(), p = plan(), again = p.days.find(d => d.items.some(i => i.id === id && i.kind === 'learn')); return v === 'solid' ? due ? `It’s solid on your map now. It comes back ${when(due, now)}, just to check.` : 'It has held up every time, so it won’t come back.' : again ? again.d === now ? 'It stays on today’s list.' : `It’s first on your list ${when(again.d, now)}, for a shorter go.` : 'It’s marked shaky on your map.';
+  }
+  function card(p) {
+    const now = S.today(), box = $('#s-card'), s = store.study(), it = p.steps[0], kids = []; box.className = p.state === 'go' ? '' : 'quiet';
+    if (it) {
+      const t = byId[it.id], src = source(t.src), link = el('a', { href: src.url, target: '_blank', rel: 'noopener', textContent: src.name }), why = S.because(it.id, p.order), total = p.steps.reduce((n, x) => n + x.m, 0);
+      if (it.kind === 'again') kids.push(el('h3', { textContent: 'First, say it again. 5 minutes' }), el('p', { className: 'big' }, t.name), el('p', { textContent: 'You could explain this before. Check it still holds before you look anything up.' }), el('div', { className: 'row left' }, btn('Explain it out loud', () => go(it.id), 'pill light'), btn('Not today', act(x => { x.again[it.id].due = S.add(now, 1); }, 'Moved to your next day'), 'pill ghost')));
+      else {
+        const ready = btn(it.last ? 'I’m ready to explain it' : 'Explain it now', () => go(it.id), it.last ? 'pill light' : 'pill ghost'), more = btn(it.last ? 'I need another day' : `That’s my ${it.m} minutes`, act(x => S.sat(x, store.recalls(), it.id, it.m, now), 'Done for today'), it.last ? 'pill ghost' : 'pill light');
+        kids.push(el('h3', { textContent: `${it.m} minutes${it.of > 1 ? `, part ${it.part} of ${it.of}` : ''}` }), el('p', { className: 'big' }, t.name), el('p', { textContent: t.is }), why ? el('p', {}, `It comes now because it leads to ${why.to}. ${why.why}`) : null,
+          el('ol', {}, el('li', {}, 'Learn it from ', link, `, by ${src.by}. Stick to the part about this topic.`), el('li', {}, 'Be ready for this: ', el('q', { textContent: t.q }))), el('div', { className: 'row left' }, it.last ? [ready, more] : [more, ready]));
+      }
+      if (p.steps.length > 1 && !short) kids.push(el('p', { className: 'then', textContent: `After that: ${listed(p.steps.slice(1).map(x => name(x.id)))}. ${total} minutes in all.` }));
+    } else { const next = p.days[0], n = next?.items[0]; if (p.state === 'all') kids.push(el('h3', { textContent: 'Nothing left to learn on this route' }), el('p', { className: 'big' }, n ? `${name(n.id)} comes back ${when(next.d, now)}.` : 'Time to practise the questions.')); else if (n) kids.push(el('h3', { textContent: `Next, ${when(next.d, now).replace('on ', '')}` }), el('p', { className: 'big' }, name(n.id)), el('div', { className: 'row left' }, btn(p.state === 'rest' ? 'Do some today anyway' : 'Keep going', act(x => S.more(x), 'More for today'), 'pill ghost'))); }
+    box.replaceChildren(...kids);
+  }
   function draw(force) {
     const s = store.study(); if (!s?.goals.length) { if (force || shown !== 'form' && shown !== 'check') openForm(); return; } if (!force && (shown === 'form' || shown === 'check')) return;
     const p = plan(), now = S.today(), last = Object.keys(s.log).sort().at(-1), away = last && S.gap(last, now) > 3 && p.state === 'go' && !s.log[now], near = p.goals.find(g => g.ids.length) || p.goals[0], total = [...new Set(p.goals.flatMap(g => g.all))], done = total.length - p.order.length;
     screen('view'); $('#s-when').textContent = nice(now, { weekday: 'long', day: 'numeric', month: 'long' }); const t = away ? 'Welcome back.' : p.state === 'go' ? (s.log[now] ? 'One more thing.' : 'One thing today.') : p.state === 'done' ? 'Done for today.' : p.state === 'rest' ? 'Rest today.' : 'You can explain all of it.'; title(t[0], t.slice(1));
     lead.textContent = (away ? 'Nothing is late. I moved everything along, starting from today. ' : '') + (near.ids.length ? `${near.goal.title}${near.left > 0 ? `, ${plural(near.left, 'day')} to go` : ''}. ${near.done ? `${near.done} of ${near.all.length} topics explained.` : `${plural(near.all.length, 'topic')} to explain.`}${near.late || near.finish === '9999' ? '' : ` You’d finish ${nice(near.finish)}.`}` : 'Say each one again when it comes back, so it stays that way.');
+    card(p);
   }
   document.addEventListener('visibilitychange', () => { if (!document.hidden && root.classList.contains('on') && shown === 'view') draw(); }); // the page may have been open overnight
 
-  return { root, draw: () => draw(), start(kind, ids) { openForm(null, { kind, ids }); }, plan,
+  return { root, draw: () => draw(), start(kind, ids) { openForm(null, { kind, ids }); }, explained: go, plan,
   };
 }

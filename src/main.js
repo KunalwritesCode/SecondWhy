@@ -17,7 +17,7 @@ const el = { load: $('#load'), hold: $('#hold'), ring: $('#hold circle'), hint: 
 const show = (e, v) => { e.classList.toggle('on', v); e.inert = !v; };
 const say = t => { el.live.textContent = t; };
 const T = s => calm ? Math.min(s, .25) : s;
-let S, P, state = 'load', holding = false, cur = null, breaking = null, hovered = null, drag = null, vel = 0, slow = 0, frames = 0, asked = 0, slot = 'A', early = null, role = ROLES[0], met = false, ui = null, lib = null, yours = null, room = null, desk = null, study = null, voice = null, sheet = null, far = 0, before = 'practice', frozen = false;
+let S, P, state = 'load', holding = false, cur = null, breaking = null, hovered = null, drag = null, vel = 0, slow = 0, frames = 0, asked = 0, slot = 'A', early = null, role = ROLES[0], met = false, ui = null, lib = null, yours = null, room = null, desk = null, study = null, session = null, voice = null, sheet = null, far = 0, before = 'practice', frozen = false;
 
 function plain() { // no WebGL, or the 3D failed to load: the questions still work
   document.body.classList.add('plain'); el.load.remove(); state = 'plain';
@@ -33,11 +33,11 @@ async function boot() {
   S.update(0); S.render(); addEventListener('resize', () => S.resize());
   if (window.SW_DEBUG) { gsap.ticker.remove(gsap.updateRoot); let t = 0; window.SW = { S, P, get state() { return state; }, step(sec) { for (let k = 0; k < sec * 30; k++) { t += 1 / 30; gsap.updateRoot(t); tick(1 / 30); } S.render(); } }; window.ready = 1; }
   else { let last = performance.now(); requestAnimationFrame(function f(n) { if (frozen) { last = n; return requestAnimationFrame(f); } const slowly = state === 'desk' && desk.still; if (slowly && n - last < 60) return requestAnimationFrame(f); const dt = Math.min(.07, (n - last) / 1000), raw = n - last; last = n; tick(dt); S.render(); if (!slowly) quality(raw); requestAnimationFrame(f); }); }
-  study = buildStudy({ say, changed: () => { if (S.mode === 'map') ui.refresh(); } });
+  study = buildStudy({ say, explain: s => toRoom([s.questions[0].id], s), changed: () => { if (S.mode === 'map') ui.refresh(); } });
   ui = new MapUi({ S, calm, say, sfx, onPractice: practice });
   addEventListener('resize', () => ui.resize()); addEventListener('hashchange', route);
   yours = buildYours({ say, topic: id => toMap(id), start: ids => toRoom(ids), showPath: ids => toMap(null, ids), onGlass: () => glass(), changed: roleButtons });
-  room = buildRoom({ say, sfx, close: () => toYours(), thinking, nearer, finish: endRoom });
+  room = buildRoom({ say, sfx, close: () => session ? toStudy() : toYours(), thinking, nearer, finish: endRoom });
   window.claude?.use?.('tts')?.then(t => { voice = t; }).catch(() => { });
   desk = buildFocus({ S, P, calm, say, onSheet: name => { desk.sheet(name); openSheet($('#' + name), name); }, onStart: () => { }, changed: () => { if (S.mode === 'map') ui.refresh(); }, tts: () => voice });
   document.querySelectorAll('.sheet .back').forEach(b => { b.onclick = () => toDesk(); }); $('#t-focus').onclick = () => toDesk(ui.topic);
@@ -241,20 +241,21 @@ function toDesk(topic) {
 
 // --- the interview room: the same two hands, apart, with the gap closing as you answer
 let step = 0, reachTo = .1;
-function toRoom(ids) {
-  if (busy()) return; closeSheet(); state = 'swap'; ui.show(false); hideHands(); mark('yours'); setHash('#yours'); step = .8 / ids.length; reachTo = .1;
+function toRoom(ids, topicCheck) { // topicCheck: one map topic from the study plan, not the interview questions
+  if (busy()) return; closeSheet(); session = topicCheck || null; state = 'swap'; ui.show(false); hideHands(); mark(session ? 'study' : 'yours'); setHash(session ? '#study' : '#yours'); step = .8 / ids.length; reachTo = .1;
   gsap.timeline().to(P, { white: 1, duration: T(.5), ease: 'power2.in' }).add(() => {
     S.mode = 'hands'; far = 1; gsap.killTweensOf(P); S.bg.f.sA.value.x = S.bg.f.sB.value.x = 0; S.tiles.forEach(t => { t.pop = 0; });
     Object.assign(P, { mist: .10, intro: calm ? 1 : .55, hold: .1, shut: 0, touch: 0, shake: 0, back: 0, fly: 0, dark: 0, flare: 0, ring: 1, burst: 0, dawn: 0, petals: 1, white: 1 });
-    gsap.to(P, { white: 0, duration: T(1.2) }); gsap.to(P, { intro: 1, duration: T(1.8), ease: 'power3.out' }); state = 'room'; room.open(ids);
+    gsap.to(P, { white: 0, duration: T(1.2) }); gsap.to(P, { intro: 1, duration: T(1.8), ease: 'power3.out' }); state = 'room'; room.open(ids, session);
   });
 }
 function thinking(on) { gsap.killTweensOf(P, 'flare'); if (on && !calm) gsap.fromTo(P, { flare: .05 }, { flare: .34, duration: 1.1, ease: 'sine.inOut', yoyo: true, repeat: -1 }); else gsap.to(P, { flare: 0, duration: .4 }); }
 function nearer(k, settle) { gsap.to(P, { hold: Math.min(.96, reachTo + step * k), duration: T(1.4), ease: 'power2.inOut' }); if (settle) reachTo = Math.min(.96, reachTo + step * k); }
 function endRoom(results) { // the hands meet, then back to the plan
+  if (session && !Object.values(results).includes('solid')) return toStudy();
   state = 'snap'; const v = Object.values(results), solid = v.filter(x => x === 'solid').length;
   gsap.timeline().to(P, { hold: 1, shut: 1, duration: T(.7), ease: 'power3.in' }).to(P, { touch: 1, duration: T(.3) }, '<.2').add(() => sfx.hit()).to(P, { flare: 1, duration: T(.25) }).to(P, { flare: 0, duration: T(1.1) }).to(P, { burst: 1, duration: T(2.2), ease: 'power3.out' }, '<')
-    .add(() => { state = 'orbit-back'; toYours(); say(`${solid} of ${v.length} solid.`); }, T(2.6));
+    .add(() => { state = 'orbit-back'; if (session) return toStudy(); toYours(); say(`${solid} of ${v.length} solid.`); }, T(2.6));
 }
 
 // --- your own six questions on the glass
