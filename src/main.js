@@ -66,7 +66,10 @@ function arrive() {
   gsap.delayedCall(T(1.9), () => { if (state !== 'arrive') return; state = 'gap'; show(el.hold, true); show(el.hint, true); });
 }
 
+// A menu click made during an animation is kept, and runs as soon as it ends.
+let wanted = null; const goTo = f => { if (busy()) wanted = f; else { wanted = null; f(); } };
 function tick(dt) {
+  if (wanted && !busy()) { const f = wanted; wanted = null; return f(); }
   if (S.mode === 'map') { S.update(dt); ui.tick(); return; }
   if (S.mode === 'valley') { desk.tick(dt); S.update(dt); return; }
   if (state === 'hold' || state === 'gap') {
@@ -292,7 +295,7 @@ function buildUi() {
       b.onpointerenter = e => { if (e.pointerType === 'mouse') hovered = t; }; b.onpointerleave = () => { if (hovered === t) hovered = null; }; b.onfocus = () => { if (b.matches(':focus-visible')) hovered = t; }; b.onblur = () => { if (hovered === t) hovered = null; };
       b.onclick = e => { if (moved) { moved = false; return; } if (state === 'orbit') select(t); else if (state === 'focus' && cur === t) e.detail ? crackIt(e.clientX, e.clientY) : crackIt(); }; el.hits.append(b); }); });
   el.crack.onclick = () => crackIt(); el.back.onclick = unselect; $('#c-close').onclick = closeCard; el.again.onclick = restart; el.see.onclick = () => toMap(); $('#home').onclick = () => { if (state !== 'load') practice(); };
-  el.nav.querySelectorAll('a').forEach(a => { a.onclick = e => { e.preventDefault(); ({ practice, map: () => toMap(), library, study: () => toStudy(), yours: toYours, focus: () => toDesk() })[a.dataset.v](); }; }); el.next.onclick = () => resume(following());
+  document.querySelectorAll('a[data-v]').forEach(a => { a.onclick = e => { e.preventDefault(); goTo({ practice, map: () => toMap(), library, study: () => toStudy(), yours: toYours, focus: () => toDesk() }[a.dataset.v]); }; }); el.next.onclick = () => resume(following());
   addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (state === 'sheet') before === 'map' ? toMap() : before === 'desk' ? toDesk() : practice(); else if (state === 'desk') return; else if (state === 'room') $('#r-leave').click(); else if (state === 'map') ui.back(); else state === 'card' ? closeCard() : unselect(); });
 }
 boot();
