@@ -48,7 +48,7 @@ export function buildFocus({ S, P, calm, say, onSheet, onStart, steps, stopped, 
     $('#f-pause').setAttribute('aria-label', s.paused ? 'Carry on' : 'Pause'); $('#f-pause').title = s.paused ? 'Carry on (space)' : 'Pause (space)'; bar.classList.toggle('paused', !!s.paused); $('#f-mute').hidden = s.vibe === 'quiet'; $('#f-mute').setAttribute('aria-pressed', !muted); $('#f-more').hidden = !o || kept === s.id; $('#f-end').textContent = o ? 'Wrap up' : 'Finish early'; $('#f-end').classList.toggle('dark', o); $('#f-count').textContent = s.parked.length ? `Park a thought (${s.parked.length})` : 'Park a thought';
     if (o && rung !== s.id && !s.paused) { rung = s.id; if (here) { wake(); say('Time. Wrap up, or keep going if it’s flowing.'); } if (F.left(s) > -20 * F.MIN) sound.bell(s.vol); }
   }
-  function label() { const s = now(), a = $('#nav [data-v=focus]'); a.textContent = s?.phase === 'focus' && !here ? `Focus, ${F.over(s) ? 'time' : Math.ceil(F.left(s) / F.MIN) + ' min'}` : 'Focus'; }
+  function label() { const s = now(), a = $('#nav [data-v=focus]'); const on = s?.phase === 'focus' && !here, t = on && (F.over(s) ? 'time' : Math.ceil(F.left(s) / F.MIN) + ' min'); a.textContent = on ? (innerWidth <= 600 ? t : 'Focus, ' + t) : 'Focus'; on ? a.setAttribute('aria-label', 'Focus, ' + t) : a.removeAttribute('aria-label'); }
   const toggle = () => { const s = now(); if (s?.phase === 'focus') set(s.paused ? F.resume(s) : F.pause(s)); };
   $('#f-pause').onclick = toggle; $('#f-end').onclick = () => set(F.wrapUp(now())); $('#f-more').onclick = () => { kept = now().id; clock(); idleAt = performance.now() + 1500; };
   $('#f-mute').onclick = () => { muted = !muted; hear(); clock(); };
