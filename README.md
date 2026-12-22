@@ -8,6 +8,9 @@ Plain HTML and JavaScript modules, no build step. Serve the folder and open it:
 
 - `src/study.js`: the study planner's logic: a goal, the route to it through the map, what fits each day
 - `src/studyui.js`: the Study page
+- `src/focusroom.js`, `src/focus-core.js`: the Focus room, a timed session with the sun as the clock
+- `src/ambience.js`: its sounds, all made in the browser
+- `src/books.js`: audiobooks for the breaks
 - `src/covers.js`: what a strong answer covers, for topics without a glass tile
 - `src/yours.js`, `src/plan.js`: add a resume, a job post and notes, and get a plan
 - `src/room.js`: the interview room, its second why and its feedback
@@ -36,6 +39,7 @@ Plain HTML and JavaScript modules, no build step. Serve the folder and open it:
 3. The days are planned again from today every time you look, so a missed day never becomes overdue.
 4. If a date doesn't fit, it offers more minutes, fewer topics or a later date, and checks each one really fits. Topics interviews for that role ask about go last.
 5. A topic counts when you can explain it. It comes back after 3, 7 and 21 days.
+6. The Focus room keeps the time. It opens on today's topic, and the minutes you really spend go back into the plan.
 
 `npm test` checks all of this.
 
@@ -48,7 +52,7 @@ Plain HTML and JavaScript modules, no build step. Serve the folder and open it:
 
 On claude.ai the page uses the visitor's own Claude account, so there is no API key. Anywhere else it still works: topics are matched by search and you mark your own answers. Run `npm run evals` to score the search.
 
-Pages open directly with `#study`, `#yours`, `#map`, `#library` or a topic such as `#topic-rag`.
+Pages open directly with `#study`, `#focus`, `#yours`, `#map`, `#library` or a topic such as `#topic-rag`.
 
 The interview questions are samples written for this project, not real company questions.
 
