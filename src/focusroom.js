@@ -3,13 +3,13 @@
 import * as F from './focus-core.js';
 import * as store from './store.js';
 import { TOPICS, GROUPS } from './map-data.js';
-import { ROLES } from './content.js';
+import { COVERS } from './covers.js';
 import { BOOKS, suggest, book, mins } from './books.js';
 import { Ambience } from './ambience.js';
 
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids.filter(k => k != null)); return e; };
 const $ = s => document.querySelector(s), show = (e, v) => { e.classList.toggle('on', v); e.inert = !v; };
-const answers = Object.fromEntries(ROLES.flatMap(r => r.tiles).map(t => [t.id, t.covers])), nameOf = id => TOPICS.find(t => t.id === id)?.name || id;
+const nameOf = id => TOPICS.find(t => t.id === id)?.name || id;
 const ease = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const streams = !/claudeusercontent\.com$/.test(location.hostname); // claude.ai pages can't play audio from other sites, so there we link out
 const chips = (box, items, on, pick) => box.replaceChildren(...items.map(([v, t]) => el('button', { type: 'button', textContent: t, ariaPressed: String(v === on), onclick: () => { [...box.children].forEach((b, i) => b.setAttribute('aria-pressed', items[i][0] === v)); pick(v); } })));
@@ -65,7 +65,7 @@ export function buildFocus({ S, P, calm, say, onSheet, onStart, changed, tts }) 
 
   // --- 3. close
   function drawClose() {
-    const s = now(), c = answers[s.topic.id]; recall = null; rate = 0; $('#k-q').textContent = s.topic.q; $('#k-text').value = store.draft.get('focus') || ''; $('#k-err').textContent = '';
+    const s = now(), c = COVERS[s.topic.id]; recall = null; rate = 0; $('#k-q').textContent = s.topic.q; $('#k-text').value = store.draft.get('focus') || ''; $('#k-err').textContent = '';
     $('#k-time').textContent = `${F.hours(Math.max(1, Math.round(s.done / F.MIN)))} on ${s.topic.name}.` + (s.away ? ' It looked like you’d stepped away, so I only counted the time you planned.' : '');
     const d = $('#k-check'); d.open = false; d.querySelector('ul').replaceChildren(...(c || []).map(x => el('li', { textContent: x }))); d.querySelector('p').textContent = s.topic.why ? 'The second why: ' + s.topic.why : ''; d.hidden = !c && !s.topic.why;
     chips($('#k-recall'), F.RECALL.map((t, i) => [i, t]), null, v => { recall = v; $('#k-err').textContent = ''; }); chips($('#k-rate'), [1, 2, 3, 4, 5].map(n => [n, String(n)]), null, v => { rate = v; });
