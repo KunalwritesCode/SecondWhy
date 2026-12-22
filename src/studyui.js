@@ -90,12 +90,21 @@ export function buildStudy({ say, explain, changed }) {
     } else { const next = p.days[0], n = next?.items[0]; if (p.state === 'all') kids.push(el('h3', { textContent: 'Nothing left to learn on this route' }), el('p', { className: 'big' }, n ? `${name(n.id)} comes back ${when(next.d, now)}.` : 'Time to practise the questions.')); else if (n) kids.push(el('h3', { textContent: `Next, ${when(next.d, now).replace('on ', '')}` }), el('p', { className: 'big' }, name(n.id)), el('div', { className: 'row left' }, btn(p.state === 'rest' ? 'Do some today anyway' : 'Keep going', act(x => S.more(x), 'More for today'), 'pill ghost'))); }
     box.replaceChildren(...kids);
   }
+  function fit(p) { // offer ways out, never a warning about being behind
+    const box = $('#s-fit'), s = store.study(), r = store.recalls(), now = S.today(), bad = p.goals.find(g => g.late); box.hidden = !bad; if (!bad) return;
+    const g = bad.goal, gone = g.date <= now, w = S.ways(s, r, g.id), end = bad.finish < '9999' ? nice(bad.finish) : 'over a year from now', opts = [];
+    if (!gone && w.mins) opts.push(el('li', {}, btn(`Study ${w.mins} minutes a day`, act(x => { x.mins = w.mins; }, 'Plan updated')), el('span', { textContent: `Instead of ${s.mins}, on the same days.` })));
+    if (!gone && w.gone) opts.push(el('li', {}, btn(`Leave out ${plural(w.gone.length, 'topic')}`, act(x => S.leaveOut(x, r, g.id, w.gone), 'Plan updated')), el('span', { textContent: `You’d skip ${listed(w.gone.map(name))}. You can put any of them back.` })));
+    if (w.date) opts.push(el('li', {}, btn(`Move the date to ${nice(w.date)}`, act(x => { x.goals.find(y => y.id === g.id).date = w.date; }, 'Plan updated')), el('span', { textContent: gone ? 'Enough time to finish the route.' : 'Only if the date is yours to move.' })));
+    opts.push(el('li', {}, btn('Take the date off', act(x => { x.goals.find(y => y.id === g.id).date = ''; }, 'Plan updated')), el('span', { textContent: 'Keep the route and go at your own speed.' })));
+    box.replaceChildren(el('h3', { textContent: gone ? `The date for ${g.title} has come.` : `This won’t fit before ${nice(g.date)}.` }), el('p', { textContent: gone ? 'Pick a new date, or carry on without one.' : `At ${s.mins} minutes a day you’d finish ${end}. Pick what gives:` }), el('ul', {}, opts));
+  }
   function draw(force) {
     const s = store.study(); if (!s?.goals.length) { if (force || shown !== 'form' && shown !== 'check') openForm(); return; } if (!force && (shown === 'form' || shown === 'check')) return;
     const p = plan(), now = S.today(), last = Object.keys(s.log).sort().at(-1), away = last && S.gap(last, now) > 3 && p.state === 'go' && !s.log[now], near = p.goals.find(g => g.ids.length) || p.goals[0], total = [...new Set(p.goals.flatMap(g => g.all))], done = total.length - p.order.length;
     screen('view'); $('#s-when').textContent = nice(now, { weekday: 'long', day: 'numeric', month: 'long' }); const t = away ? 'Welcome back.' : p.state === 'go' ? (s.log[now] ? 'One more thing.' : 'One thing today.') : p.state === 'done' ? 'Done for today.' : p.state === 'rest' ? 'Rest today.' : 'You can explain all of it.'; title(t[0], t.slice(1));
     lead.textContent = (away ? 'Nothing is late. I moved everything along, starting from today. ' : '') + (near.ids.length ? `${near.goal.title}${near.left > 0 ? `, ${plural(near.left, 'day')} to go` : ''}. ${near.done ? `${near.done} of ${near.all.length} topics explained.` : `${plural(near.all.length, 'topic')} to explain.`}${near.late || near.finish === '9999' ? '' : ` You’d finish ${nice(near.finish)}.`}` : 'Say each one again when it comes back, so it stays that way.');
-    card(p);
+    card(p); fit(p);
   }
   document.addEventListener('visibilitychange', () => { if (!document.hidden && root.classList.contains('on') && shown === 'view') draw(); }); // the page may have been open overnight
 
