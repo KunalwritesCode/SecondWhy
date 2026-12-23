@@ -13,7 +13,6 @@
 #f-now{margin:0;font:400 clamp(24px,2.800vw,38px)/1.08 var(--serif);text-align:center;text-wrap:balance;max-width:24em;text-shadow:0 0 18px rgba(255,255,255,.95),0 0 5px rgba(255,255,255,.9);transition:opacity 1.6s,text-shadow 2s}.night #f-now{text-shadow:0 0 18px rgba(16,34,15,.9),0 0 5px rgba(16,34,15,.8)}
 #f-bar{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px;transition:opacity .8s}#f-bar .round{width:48px;min-height:48px;padding:0;justify-content:center}#f-bar svg{width:20px;height:20px}#f-pause .b,#f-bar.paused #f-pause .a{display:none}#f-bar.paused #f-pause .b{display:block}
 #f-left{min-width:112px;padding:0 6px;text-align:center;font-weight:600;font-size:18px;font-variant-numeric:tabular-nums;text-shadow:0 0 12px rgba(255,255,255,.95),0 0 4px #fff}.night #f-left{text-shadow:none}#f-bar.over #f-left{font:400 30px/1 var(--serif)}
-#f-mute[aria-pressed=false] .w,#f-mute[aria-pressed=true] .x{display:none}
 #f-park{display:flex;gap:8px;width:min(100%,520px);background:rgba(252,252,252,.94);border-radius:99px;padding:5px;box-shadow:0 14px 50px rgba(16,34,15,.22)}#f-park input{flex:1;border:0;background:none;font:500 17px/1.2 "Instrument Sans",sans-serif;color:var(--pine);padding:0 18px;outline:0;box-shadow:none}#f-park:focus-within{outline:2px solid var(--leaf);outline-offset:2px}#f-park input::placeholder{color:#5f7d70}
 .hush #f-bar,.hush header{opacity:0}header{transition:opacity .8s}.hush{cursor:none}.hush #f-now{opacity:.72}
 

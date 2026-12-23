@@ -15,7 +15,7 @@ const streams = !/claudeusercontent\.com$/.test(location.hostname); // claude.ai
 const chips = (box, items, on, pick) => box.replaceChildren(...items.map(([v, t]) => el('button', { type: 'button', textContent: t, ariaPressed: String(v === on), onclick: () => { [...box.children].forEach((b, i) => b.setAttribute('aria-pressed', items[i][0] === v)); pick(v); } })));
 
 export function buildFocus({ S, P, calm, say, onSheet, onStart, steps, stopped, changed, tts }) {
-  const root = $('#desk'), card = $('#f-close'), rest = $('#f-rest'), bar = $('#f-bar'), parkForm = $('#f-park'), sound = new Ambience(); let here = false, view = '', topic = null, asked = false, idleAt = 0, rung = '', kept = '', recall = null, rate = 0, player = null, muted = false;
+  const root = $('#desk'), card = $('#f-close'), rest = $('#f-rest'), bar = $('#f-bar'), parkForm = $('#f-park'), sound = new Ambience(); let here = false, view = '', topic = null, asked = false, idleAt = 0, rung = '', kept = '', recall = null, rate = 0, player = null;
   const f = () => store.focus(), now = () => f().slot.s, set = s => { const slot = { at: Math.max(s ? s.at : Date.now(), f().slot.at + 1), s }; if (s) s = slot.s = { ...s, at: slot.at }; store.setFocus({ slot }); sync(); };
   const plan = () => (store.plan()?.topics || []).map(t => t.id).filter(Boolean), next = () => F.queue({ topics: TOPICS, recall: store.recall, due: f().due, plan: plan(), ...steps() });
   // --- what's on screen follows the session
@@ -24,7 +24,7 @@ export function buildFocus({ S, P, calm, say, onSheet, onStart, steps, stopped, 
     show(card, v === 'close'); show(rest, v === 'break'); show(root, v === 'start' || v === 'focus'); if (v === 'focus') clock();
   }
   function hear() {
-    const s = now(); if (s?.phase === 'focus') return s.paused || muted ? sound.stop() : void sound.play(s.vibe, s.vol).catch(quiet); if (!s && here && preview) return void sound.play(f().vibe, f().vol).catch(quiet); sound.stop();
+    const s = now(); if (s?.phase === 'focus') return s.paused ? sound.stop() : void sound.play(s.vibe, s.vol).catch(quiet); if (!s && here && preview) return void sound.play(f().vibe, f().vol).catch(quiet); sound.stop();
   }
   const quiet = e => { console.warn('no sound', e); $('#f-err').textContent = 'The sound couldn’t start. The timer still works.'; }; let preview = false;
 
@@ -38,26 +38,25 @@ export function buildFocus({ S, P, calm, say, onSheet, onStart, steps, stopped, 
   const go = () => { $('#f-go').textContent = `Begin ${f().min} minutes`; };
   $('#f-pick').onchange = e => { topic = TOPICS.find(t => t.id === e.target.value); drawStart(true); };
   $('#f-vol').oninput = e => { const vol = e.target.value / 100; sound.volume(vol); store.setFocus({ vol }); };
-  $('#f-go').onclick = () => { sound.wake(); preview = false; muted = false; rung = ''; $('#f-err').textContent = ''; set(F.begin({ topic, min: f().min, vibe: f().vibe, vol: f().vol })); say(`${f().min} minutes. ${topic.q}`); };
+  $('#f-go').onclick = () => { sound.wake(); preview = false; rung = ''; $('#f-err').textContent = ''; set(F.begin({ topic, min: f().min, vibe: f().vibe, vol: f().vol })); say(`${f().min} minutes. ${topic.q}`); };
   $('#f-week').onclick = () => onSheet('week'); $('#f-shelf').onclick = () => onSheet('listen');
 
   // --- 2. focus
   function drawFocus() { const s = now(); $('#f-now').textContent = s.topic.q; closePark(); clock(); $('#f-pause').focus({ preventScroll: true }); }
   function clock() {
     const s = now(); if (!s || s.phase !== 'focus') return; const l = F.left(s), o = l <= 0, m = Math.ceil(l / F.MIN), past = Math.floor(-l / F.MIN); bar.classList.toggle('over', o && kept !== s.id); $('#f-left').textContent = s.paused ? 'Paused' : o ? (past ? `${past} min extra` : 'Time') : m === 1 ? 'Last minute' : `${m} min left`;
-    $('#f-pause').setAttribute('aria-label', s.paused ? 'Carry on' : 'Pause'); $('#f-pause').title = s.paused ? 'Carry on (space)' : 'Pause (space)'; bar.classList.toggle('paused', !!s.paused); $('#f-mute').hidden = s.vibe === 'quiet'; $('#f-mute').setAttribute('aria-pressed', !muted); $('#f-more').hidden = !o || kept === s.id; $('#f-end').textContent = o ? 'Wrap up' : 'Finish early'; $('#f-end').classList.toggle('dark', o); $('#f-count').textContent = s.parked.length ? `Park a thought (${s.parked.length})` : 'Park a thought';
+    $('#f-pause').setAttribute('aria-label', s.paused ? 'Carry on' : 'Pause'); $('#f-pause').title = s.paused ? 'Carry on (space)' : 'Pause (space)'; bar.classList.toggle('paused', !!s.paused); $('#f-more').hidden = !o || kept === s.id; $('#f-end').textContent = o ? 'Wrap up' : 'Finish early'; $('#f-end').classList.toggle('dark', o); $('#f-count').textContent = s.parked.length ? `Park a thought (${s.parked.length})` : 'Park a thought';
     if (o && rung !== s.id && !s.paused) { rung = s.id; if (here) { wake(); say('Time. Wrap up, or keep going if it’s flowing.'); } if (F.left(s) > -20 * F.MIN) sound.bell(s.vol); }
   }
   function label() { const s = now(), a = $('#nav [data-v=focus]'); const on = s?.phase === 'focus' && !here, t = on && (F.over(s) ? 'time' : Math.ceil(F.left(s) / F.MIN) + ' min'); a.textContent = on ? (innerWidth <= 600 ? t : 'Focus, ' + t) : 'Focus'; on ? a.setAttribute('aria-label', 'Focus, ' + t) : a.removeAttribute('aria-label'); }
   const toggle = () => { const s = now(); if (s?.phase === 'focus') set(s.paused ? F.resume(s) : F.pause(s)); };
   $('#f-pause').onclick = toggle; $('#f-end').onclick = () => set(F.wrapUp(now())); $('#f-more').onclick = () => { kept = now().id; clock(); idleAt = performance.now() + 1500; };
-  $('#f-mute').onclick = () => { muted = !muted; hear(); clock(); };
   const closePark = () => { parkForm.hidden = true; $('#f-thought').value = ''; }, openPark = () => { parkForm.hidden = false; $('#f-thought').focus(); };
   $('#f-count').onclick = () => parkForm.hidden ? openPark() : closePark(); parkForm.onsubmit = e => { e.preventDefault(); const t = $('#f-thought').value; if (t.trim()) { set(F.park(now(), t)); say('Parked'); } closePark(); clock(); $('#f-pause').focus({ preventScroll: true }); };
   // The controls fade when you stop moving, and come back at a touch.
   const wake = () => { idleAt = performance.now() + 4000; document.body.classList.remove('hush'); };
   for (const k of ['pointermove', 'pointerdown', 'keydown']) addEventListener(k, () => { if (here) wake(); });
-  addEventListener('pointerdown', () => { const s = now(); if (s?.phase === 'focus' && !s.paused && !muted) sound.wake(); });
+  addEventListener('pointerdown', () => { const s = now(); if (s?.phase === 'focus' && !s.paused) sound.wake(); });
   addEventListener('keydown', e => {
     if (!here || view !== 'focus' || e.metaKey || e.ctrlKey || e.altKey) return; if (e.key === 'Escape' && !parkForm.hidden) { closePark(); $('#f-count').focus(); return e.stopImmediatePropagation(); }
     if (e.target.closest?.('input,textarea,select')) return; if (e.key.toLowerCase() === 'p') { e.preventDefault(); openPark(); } else if (e.key === ' ' && !e.target.closest?.('button,a')) { e.preventDefault(); toggle(); }
