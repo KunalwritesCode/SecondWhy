@@ -30,7 +30,7 @@ Plain HTML and JavaScript modules, no build step. Serve the folder and open it:
 - `src/map.js`, `src/mapui.js`: the topic map, in 3D and on the page
 - `src/library.js`: the free-sources library and its filters
 - `src/store.js`: progress and documents, kept in the visitor's browser and, on claude.ai, in their private storage
-- `src/sound.js`: synthesised sounds
+- `src/sound.js`: synthesised sounds, always on from the first click
 - `tools/rig.py`: the Blender script that made the hand model (`assets/hand.txt` is that model as base64 text)
 
 ## Finding your way around
