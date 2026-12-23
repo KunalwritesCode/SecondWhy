@@ -14,7 +14,7 @@ import { asRole } from './plan.js';
 import * as sfx from './sound.js';
 
 const $ = s => document.querySelector(s), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const el = { load: $('#load'), hold: $('#hold'), ring: $('#hold circle'), hint: $('#hint'), sound: $('#sound'), hits: $('#hits'), bar: $('#bar'), pips: $('#pips'), count: $('#count'), ask: $('#ask'), crack: $('#crack'), roles: $('#roles'), next: $('#next'), nav: $('#nav'), see: $('#see'), back: $('#back'), card: $('#card'), end: $('#end'), again: $('#again'), live: $('#live') };
+const el = { load: $('#load'), hold: $('#hold'), ring: $('#hold circle'), hint: $('#hint'), hits: $('#hits'), bar: $('#bar'), pips: $('#pips'), count: $('#count'), ask: $('#ask'), crack: $('#crack'), roles: $('#roles'), next: $('#next'), nav: $('#nav'), see: $('#see'), back: $('#back'), card: $('#card'), end: $('#end'), again: $('#again'), live: $('#live') };
 const show = (e, v) => { e.classList.toggle('on', v); e.inert = !v; };
 const say = t => { el.live.textContent = t; };
 const T = s => calm ? Math.min(s, .25) : s;
@@ -295,7 +295,6 @@ function buildUi() {
   // hold: anywhere on the stage, or the button by keyboard
   const st = $('#stage'); for (const t of [st, el.hold]) { t.addEventListener('pointerdown', e => { if (e.button) return; if (state === 'gap' || state === 'hold') { e.preventDefault(); try { t.setPointerCapture(e.pointerId); } catch { } press(true); } }); for (const k of ['pointerup', 'pointercancel', 'lostpointercapture']) t.addEventListener(k, () => press(false)); t.addEventListener('contextmenu', e => e.preventDefault()); }
   el.hold.addEventListener('keydown', e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); if (!e.repeat) press(true); } }); el.hold.addEventListener('keyup', () => press(false)); el.hold.addEventListener('blur', () => press(false));
-  el.sound.onclick = () => { const v = sfx.toggle(); el.sound.setAttribute('aria-pressed', v); el.sound.title = v ? 'Turn sound off' : 'Turn sound on'; };
   // drag to turn the ring
   const ang = e => Math.atan2(innerHeight / 2 - e.clientY, e.clientX - innerWidth / 2);
   addEventListener('pointerdown', e => { if (state === 'orbit' && !e.button) drag = { a: ang(e), x: e.clientX, y: e.clientY, far: 0, t: performance.now() }; });

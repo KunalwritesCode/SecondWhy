@@ -21,5 +21,5 @@
 @media(max-width:600px){.t[data-n]::before{font-size:11px}}
 @media(max-width:400px){header #nav a{flex:none;padding:6px 4.5px!important;font-size:13px!important}}
 @media(max-width:386px){header #nav a{padding:6px 3px!important}}
-@media(max-width:366px){header #nav a{font-size:12.500px!important}header #sound{padding:0 9px}}
-@media(max-width:345px){header #nav.on~#sound,body[data-view] #home{display:none!important}}
+@media(max-width:366px){header #nav a{font-size:12.500px!important}}
+@media(max-width:345px){body[data-view] #home{display:none!important}}

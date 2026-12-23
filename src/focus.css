@@ -36,5 +36,4 @@ body.plain #nav [data-v=focus]{display:none}
 @media(max-width:600px){#desk{padding:78px 10px 12px}#f-set{padding:14px 14px 8px;border-radius:26px}.line{grid-template-columns:minmax(0,1fr);gap:4px;margin-bottom:8px}.line:nth-child(3){grid-template-columns:66px minmax(0,1fr)}.seg button{padding:0 11px}#f-is{display:none}#f-bar{gap:6px}#f-bar .pill:not(.round){padding:0 14px}#f-left{min-width:96px}#f-run{padding-bottom:10px}#k-foot .pill{flex:1 1 auto;justify-content:center}}
 @media(max-width:600px){#nav{padding:0 3px}#nav a{padding:6px 7px!important;font-size:14px!important}header{gap:5px!important}header div{gap:5px}}
 @media(max-height:640px) and (min-width:601px){#desk{padding-top:72px;padding-bottom:12px}#f-q{font-size:32px}#f-is{display:none}#f-set{padding:12px 18px 4px}.line{margin-bottom:5px}}
-body[data-view=focus] #sound{display:none}
 @media(max-width:400px){#nav a{padding:6px 5px!important;font-size:13.500px!important}}
